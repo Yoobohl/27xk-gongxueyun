@@ -591,7 +591,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         self.assertIn("pip-audit", workflow)
         self.assertIn("npm audit", workflow)
         self.assertIn("aquasecurity/trivy-action", workflow)
-        self.assertIn("aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1", workflow)
+        self.assertIn("aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25", workflow)
         self.assertNotIn("aquasecurity/setup-trivy@v0.2.1", workflow)
         self.assertNotIn("aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2", workflow)
 
@@ -696,7 +696,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
 
-        self.assertIn("FROM node:20-alpine@", dockerfile)
+        self.assertIn("FROM node:24-alpine@", dockerfile)
         self.assertIn("FROM python:3.12-slim@", dockerfile)
         self.assertNotIn("ACTIONS_ALLOW_UNPINNED", workflow)
         self.assertIn("Verify action pinning", workflow)

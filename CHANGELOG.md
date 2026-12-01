@@ -19,6 +19,10 @@
 - 质量门脚本扫描 Python 文件时排除 `.venv`、`venv`、`web/dist` 等本地生成目录，避免 uv 虚拟环境里的第三方代码导致门禁失败。
 - 后端静态检查统一使用 ruff：新增 `[tool.ruff]` 配置，按 isort 规则修正导入顺序并统一 `ruff format` 代码格式，CI 以 `uv run ruff check .` 和 `uv run ruff format --check .` 替代 `compileall`。
 - Python 依赖与虚拟环境统一由 uv 管理：新增 `pyproject.toml`、`uv.lock` 和 `.python-version`，移除 `server/requirements.txt`；镜像构建、CI、OpenAPI 契约脚本和文档改为 `uv sync` / `uv run`。
+- 后端依赖整体升级到当前稳定版：FastAPI 0.165、Starlette 1.10、SQLModel 0.0.50、SQLAlchemy 2.1、uvicorn 0.55、APScheduler 3.11、Alembic 1.20、httpx 0.29、numpy 2.5、onnxruntime 1.32、OpenCV 5.1、cryptography 50.0.2；最低 Python 版本提升到 3.12，镜像基础镜像换成 `python:3.12-slim`。
+- 适配 SQLModel 0.0.50 的时区强校验：新增 `server.time_utils.as_utc()`，在任务锁、队列租约、批处理和指标等入口把无时区时间按 UTC 解释后落库，避免升级后写入报 `Datetime values must have timezone information`。
+- 前端依赖升级到 Vue 3.5.46、Vue Router 5、Pinia 4、Element Plus 2.14、Vite 8、axios 1.21；`vite.config.js` 的 `manualChunks` 改为函数形式以适配 Vite 8 的 rolldown 打包器。
+- CI 与镜像工具链升级：Node 24、MySQL 8.4 服务容器、uv 0.13.10，`actions/checkout` v7、`setup-python` v7、`setup-node` v7、`setup-uv` v10、`docker/*-action` v4/v6/v7、`trivy-action` 0.36、`cosign-installer` v4，全部继续按 40 位 SHA 固定。
 - 预构建镜像默认地址迁移到本项目命名空间 `ghcr.io/yoobohl/27xk-gongxueyun`，同步更新 README 和运行手册中的拉取、验签示例。
 
 ### 安全
