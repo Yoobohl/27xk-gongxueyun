@@ -6,7 +6,7 @@ from sqlalchemy import func, update
 from sqlmodel import Session, select
 
 from server.models import BatchJobItem
-from server.time_utils import utc_now
+from server.time_utils import as_utc, utc_now
 
 
 def get_batch_job_item_status_counts(
@@ -39,7 +39,7 @@ def claim_batch_job_items(
 ) -> list:
     if capacity <= 0:
         return []
-    current = now or utc_now()
+    current = as_utc(now) if now else utc_now()
     worker_owner = str(owner or "queue-worker")
     lease_seconds = max(1, int(lease_seconds or 1800))
     candidate_ids = session.exec(

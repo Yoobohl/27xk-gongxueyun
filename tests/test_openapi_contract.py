@@ -11,18 +11,16 @@ class OpenAPIContractTest(unittest.TestCase):
     def test_contract_generator_rejects_unpinned_schema_dependencies(self):
         from scripts import openapi_contract
 
-        installed = {
-            "fastapi": "0.0.0",
-            "starlette": "1.3.1",
-            "sqlmodel": "0.0.37",
-        }
+        pinned = openapi_contract._required_schema_dependency_versions()
+        installed = dict(pinned)
+        installed["fastapi"] = "0.0.0"
         with (
             patch.object(
                 openapi_contract.importlib_metadata,
                 "version",
                 side_effect=lambda package: installed[package],
             ),
-            self.assertRaisesRegex(RuntimeError, "fastapi==0.136.3"),
+            self.assertRaisesRegex(RuntimeError, f"fastapi=={pinned['fastapi']}"),
         ):
             openapi_contract.require_contract_generator_environment()
 

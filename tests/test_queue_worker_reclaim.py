@@ -14,7 +14,7 @@ class QueueWorkerReclaimTest(unittest.TestCase):
     def test_stale_running_item_is_requeued_with_backoff(self):
         from server.queue_worker import reclaim_stale_running_items
 
-        now = datetime.datetime(2026, 5, 28, 12, 0, 0)
+        now = datetime.datetime(2026, 5, 28, 12, 0, 0, tzinfo=datetime.timezone.utc)
         started_at = now - datetime.timedelta(minutes=10)
         with Session(self.engine) as session:
             job = BatchJob(created_by="test", status="running", total=1, concurrency=1, user_ids=[1])
@@ -49,7 +49,7 @@ class QueueWorkerReclaimTest(unittest.TestCase):
     def test_stale_running_item_fails_when_attempts_are_exhausted(self):
         from server.queue_worker import reclaim_stale_running_items
 
-        now = datetime.datetime(2026, 5, 28, 12, 0, 0)
+        now = datetime.datetime(2026, 5, 28, 12, 0, 0, tzinfo=datetime.timezone.utc)
         started_at = now - datetime.timedelta(minutes=10)
         with Session(self.engine) as session:
             job = BatchJob(created_by="test", status="running", total=1, concurrency=1, user_ids=[1])

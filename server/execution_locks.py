@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
 from server.models import TaskExecutionLock
-from server.time_utils import utc_now
+from server.time_utils import as_utc, utc_now
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,7 @@ def acquire_task_lock(
     if not key:
         raise ValueError("lock_key is required")
     ttl = max(1, int(ttl_seconds or 1))
-    current = now or _now_utc()
+    current = as_utc(now) if now else _now_utc()
     expires_at = current + datetime.timedelta(seconds=ttl)
     token = TaskLockToken(lock_key=key, owner=owner or _default_owner(), expires_at=expires_at)
 

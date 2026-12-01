@@ -16,7 +16,7 @@ from server.models import DEFAULT_TENANT_ID, AuditLog, BatchJob, BatchJobItem, T
 from server.observability import record_task_event
 from server.scheduler import user_to_config
 from server.task_runner import run_task_by_config
-from server.time_utils import utc_now
+from server.time_utils import as_utc, utc_now
 from server.user_runtime import apply_execution_results_to_user
 
 _stop_event = threading.Event()
@@ -75,7 +75,7 @@ def reclaim_stale_running_items(
     limit: int = 200,
 ) -> int:
     db = db_engine or engine
-    current = now or _now_utc()
+    current = as_utc(now) if now else _now_utc()
     timeout = _running_item_timeout_seconds() if timeout_seconds is None else max(1, int(timeout_seconds))
     cutoff = current - datetime.timedelta(seconds=timeout)
     reclaimed = 0
@@ -158,7 +158,7 @@ def _touch_item_lease(
     if not lock_token:
         return False
     db = db_engine or engine
-    current = now or _now_utc()
+    current = as_utc(now) if now else _now_utc()
     timeout = _running_item_timeout_seconds() if timeout_seconds is None else max(1, int(timeout_seconds))
     with Session(db) as session:
         item = session.get(BatchJobItem, item_id)

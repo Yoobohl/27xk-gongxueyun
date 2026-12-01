@@ -21,7 +21,7 @@ from server.models import (
     TaskExecutionLock,
 )
 from server.request_context import get_request_id
-from server.time_utils import utc_now
+from server.time_utils import as_utc, utc_now
 
 logger = logging.getLogger(__name__)
 DEFAULT_HTTP_METRIC_RETENTION_DAYS = 14
@@ -145,7 +145,7 @@ def purge_old_http_request_metrics(
     days = _http_metric_retention_days() if retention_days is None else max(0, int(retention_days))
     if days <= 0:
         return 0
-    cutoff = (now or _now_utc()) - datetime.timedelta(days=days)
+    cutoff = (as_utc(now) if now else _now_utc()) - datetime.timedelta(days=days)
     try:
         with Session(_engine(db_engine)) as session:
             result = session.execute(delete(HttpRequestMetric).where(HttpRequestMetric.created_at < cutoff))
@@ -258,7 +258,7 @@ def _http_status_counts(session: Session, *, since: Optional[datetime.datetime] 
 
 def _http_request_metrics(session: Session, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     total, by_status = _http_status_counts(session)
-    recent_cutoff = (now or _now_utc()) - datetime.timedelta(seconds=_recent_metric_window_seconds())
+    recent_cutoff = (as_utc(now) if now else _now_utc()) - datetime.timedelta(seconds=_recent_metric_window_seconds())
     recent_total, recent_by_status = _http_status_counts(session, since=recent_cutoff)
 
     return_metrics: dict[str, Any] = {
@@ -311,7 +311,7 @@ def _auth_failure_counts(
 
 def _auth_failure_metrics(session: Session, *, now: Optional[datetime.datetime] = None) -> dict[str, Any]:
     actions = ("auth.login.failed", "app.login.failed")
-    recent_cutoff = (now or _now_utc()) - datetime.timedelta(seconds=_recent_metric_window_seconds())
+    recent_cutoff = (as_utc(now) if now else _now_utc()) - datetime.timedelta(seconds=_recent_metric_window_seconds())
     return {
         "by_action": _auth_failure_counts(session, actions=actions),
         "recent_by_action": _auth_failure_counts(session, actions=actions, since=recent_cutoff),

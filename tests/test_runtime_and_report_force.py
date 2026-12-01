@@ -314,7 +314,7 @@ class MapchaxunGeocodeProviderTest(unittest.TestCase):
     def test_shared_geocode_search_route_allows_app_users(self):
         from server.main import app
 
-        paths = {getattr(route, "path", "") for route in app.routes}
+        paths = set(app.openapi()["paths"])
         self.assertIn("/api/geocode/search", paths)
         self.assertNotIn("/api/app/geocode/search", paths)
         self.assertNotIn("/api/app/geocode/reverse", paths)

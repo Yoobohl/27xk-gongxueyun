@@ -15,7 +15,7 @@ class QueueWorkerLeaseTest(unittest.TestCase):
     def test_claim_batch_job_items_records_lease_token(self):
         from server.batch_jobs import claim_batch_job_items
 
-        now = datetime.datetime(2026, 5, 28, 12, 0, 0)
+        now = datetime.datetime(2026, 5, 28, 12, 0, 0, tzinfo=datetime.timezone.utc)
         with Session(self.engine) as session:
             job = BatchJob(created_by="test", total=1, concurrency=1, user_ids=[1])
             session.add(job)
@@ -73,8 +73,8 @@ class QueueWorkerLeaseTest(unittest.TestCase):
     def test_touch_item_lease_extends_only_matching_token(self):
         from server.queue_worker import _touch_item_lease
 
-        first_seen = datetime.datetime(2026, 5, 28, 12, 0, 0)
-        next_seen = datetime.datetime(2026, 5, 28, 12, 1, 0)
+        first_seen = datetime.datetime(2026, 5, 28, 12, 0, 0, tzinfo=datetime.timezone.utc)
+        next_seen = datetime.datetime(2026, 5, 28, 12, 1, 0, tzinfo=datetime.timezone.utc)
         with Session(self.engine) as session:
             job = BatchJob(created_by="test", status="running", total=1, concurrency=1, user_ids=[1])
             session.add(job)
