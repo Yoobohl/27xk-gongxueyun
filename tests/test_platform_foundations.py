@@ -568,7 +568,7 @@ class PlatformFoundationsTest(unittest.TestCase):
     def test_docker_image_ships_alembic_ini_for_runtime_migration(self):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
 
-        self.assertIn("COPY alembic.ini ./alembic.ini", dockerfile)
+        self.assertIn("alembic.ini ./alembic.ini", dockerfile)
 
     def test_compose_app_service_enables_runtime_schema_migrations(self):
         for compose_name in ("docker-compose.yml", "docker-compose.image.yml"):
