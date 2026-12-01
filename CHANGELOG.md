@@ -16,6 +16,7 @@
 - 同步根 README、前后端说明、功能速查、运行手册、贡献指南和 Roadmap，统一当前接口、部署、CI 和排障口径。
 - 预授权日期根据用户创建日、实习计划结束日、打卡星期和上下班时间动态生成；过去日期每天只允许 1 次补卡凭据消费。
 - 清理静态检查确认的无用 Python 导入和局部变量，不改变运行行为。
+- 运行手册补充容器启动失败排障：`exit 3` / `OOMKilled` / 探针 Host 被拒的区分方式、启动期常见报错对照表、生产管理员密码规则（≥12 位且不含 `change` / `password`）、首次部署检查清单，以及 `TRUSTED_HOSTS` 与 `FRONTEND_ORIGINS` 在 403 `CSRF origin rejected` 中的区别。
 - 质量门脚本扫描 Python 文件时排除 `.venv`、`venv`、`web/dist` 等本地生成目录，避免 uv 虚拟环境里的第三方代码导致门禁失败。
 - 后端静态检查统一使用 ruff：新增 `[tool.ruff]` 配置，按 isort 规则修正导入顺序并统一 `ruff format` 代码格式，CI 以 `uv run ruff check .` 和 `uv run ruff format --check .` 替代 `compileall`。
 - Python 依赖与虚拟环境统一由 uv 管理：新增 `pyproject.toml`、`uv.lock` 和 `.python-version`，移除 `server/requirements.txt`；镜像构建、CI、OpenAPI 契约脚本和文档改为 `uv sync` / `uv run`。

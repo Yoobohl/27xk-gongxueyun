@@ -13,6 +13,7 @@
 | AI 生成失败 | 系统设置、`/settings/ai/test`、AI 安全配置 | Key 缺失、host 白名单、内网端点被拒、模型不在白名单 | 测试接口和正式生成链路均可解释 |
 | 支付宝验证异常 | 预授权状态、当次任务结果、继续接口响应、授权用户范围 | `304` 被误判、预授权已消费、登记失败、链接无效、票据过期 | 不误报成功，状态转换可解释，用户可重新授权或即时验证 |
 | 权限异常 | 当前用户权限、`ROLE_PERMISSIONS_JSON`、审计日志 | 灰度配置残留、角色权限映射错误 | 权限矩阵符合预期，灰度配置清理 |
+| 容器反复重启（CrashLoopBackOff） | `logs -p` 的 traceback、`describe` 里的 `Last State` | 管理员密码不合规、业务库不存在、账号缺 DDL 权限、探针 Host 被 `TRUSTED_HOSTS` 拒绝 | 容器连续运行且 `RESTARTS` 不再增长 |
 
 ## 供应链审计失败
 
@@ -60,6 +61,30 @@ python -m unittest discover -s tests -p "test_openapi_contract.py" -v
 | 大量账号同时失败 | `APP_SECRET`、Cookie 域、`FRONTEND_ORIGINS`、`TRUSTED_HOSTS` | 回滚错误配置或补齐白名单 |
 | 浏览器有 Cookie 但请求 401 | CSRF token、Origin / Referer、HTTPS / `AUTH_COOKIE_SECURE` | 按部署方式修正前端地址和 Cookie 安全属性 |
 | 登录接口 429 | 限流 bucket、IP、账号维度 | 判断是否撞库、代理配置错误或测试脚本过快 |
+| `403 CSRF origin rejected` | 浏览器 `Origin`、`FRONTEND_ORIGINS`、代理转发头 | 对外地址未加入 `FRONTEND_ORIGINS`，或反向代理没有透传 `X-Forwarded-Proto` / `X-Forwarded-Host` |
+
+### 403 `CSRF origin rejected`
+
+`TRUSTED_HOSTS` 与 CSRF 检查是两套独立机制，不要混用：
+
+| 变量 | 校验对象 | 失败表现 |
+|------|----------|----------|
+| `TRUSTED_HOSTS` | 请求头 `Host` | `Invalid host header` / HTTP 400 |
+| `FRONTEND_ORIGINS`、`CORS_ORIGINS` | 浏览器 `Origin`（或 `Referer`） | HTTP 403 `{"detail": "CSRF origin rejected"}` |
+
+判定逻辑：中间件用请求 URL 推出 `target_origin`，再和浏览器的 `Origin` 比较；只有两者严格相等，或浏览器来源命中 `FRONTEND_ORIGINS` / `CORS_ORIGINS` 才放行。经反向代理部署时，uvicorn 默认只信任 `127.0.0.1` / `::1` 的转发头，因此常常出现“浏览器访问的是对外地址，应用看到的却是容器内部地址”，两者永不相等。
+
+处理顺序：
+
+1. 把浏览器地址栏里的 origin 原样写进 `FRONTEND_ORIGINS`，如 `http://203.0.113.5:8179`；多个用逗号分隔。必须带协议和端口，不带路径和结尾斜杠。
+2. 让 uvicorn 信任平台代理：设置 `FORWARDED_ALLOW_IPS=*`，使 `X-Forwarded-Proto` / `X-Forwarded-Host` 生效，`target_origin` 直接等于对外地址。
+3. 纯 HTTP 部署必须保持 `AUTH_COOKIE_SECURE=false`，HTTPS 部署设为 `true`，否则登录 Cookie 不会被浏览器保存或发送。
+
+自测命令（`Host` 与 `Origin` 都写对外地址时不应返回 403）：
+
+```bash
+curl -i -X POST http://<对外地址>:8179/api/auth/login   -H "Origin: http://<对外地址>:8179"   -H "Content-Type: application/json"   -d '{"username": "<管理员>", "password": "<密码>"}'
+```
 
 ## 5xx 告警
 
@@ -78,6 +103,70 @@ python -m unittest discover -s tests -p "test_openapi_contract.py" -v
 | 数据库连接失败 | 检查 `DATABASE_URL`、MySQL 网络、账号权限和连接池配置 |
 | 请求体过大 | 检查 `MAX_REQUEST_BODY_BYTES` 和客户端上传内容 |
 | 外部依赖失败 | 区分工学云、AI、地图、SMTP、代理接口 |
+
+## 容器启动失败与首启检查
+
+容器反复重启时先区分三种情况，不要直接归因于数据库或代码：
+
+| 迹象 | 含义 | 处理 |
+|------|------|------|
+| `exit 3`、`reason: Error` | uvicorn 的 `STARTUP_FAILURE`，`on_startup()` 抛异常 | 取 `logs -p` 的 traceback，按下表逐项核对 |
+| `exit 137` 或 `OOMKilled` | 内存不足，onnxruntime / OpenCV 常驻约 400-600 MB | 容器内存限制提到 1.5 Gi 以上 |
+| 日志显示启动完成但仍在重启 | 探针不通过：HTTP 探针的 `Host` 是 Pod IP，被 `TRUSTED_HOSTS` 拒绝成 400；或首次迁移耗时超过 `initialDelaySeconds` | 改用 TCP 探针，或把 `TRUSTED_HOSTS` 设为 `*`，并把 `initialDelaySeconds` 提到 60 |
+
+取证命令：
+
+```bash
+kubectl -n <namespace> logs -p <pod> -c <container> --tail=120
+kubectl -n <namespace> get pod <pod> -o jsonpath='{range .status.containerStatuses[*]}{.name} restarts={.restartCount} reason={.lastState.terminated.reason} exit={.lastState.terminated.exitCode}{"
+"}{end}'
+```
+
+### 启动阶段常见报错
+
+| 报错 | 原因 | 处理 |
+|------|------|------|
+| `DATABASE_URL is required...` / `Only MySQL is supported...` | 变量未注入，或前缀不是 `mysql+pymysql://` | 检查 Secret / ConfigMap 注入与变量名大小写 |
+| `(1049, "Unknown database ...")` | 实例存在但没有业务库 | 先执行 `CREATE DATABASE ... DEFAULT CHARACTER SET utf8mb4`，表由迁移创建 |
+| `(1045, "Access denied for user ...")` | 账号或密码错误，或密码中特殊字符未转义 | 对 `@ : / ? #` 等字符做 URL 编码 |
+| `(1142, "... command denied ...")` | 账号缺少 DDL 权限 | `GRANT ALL PRIVILEGES ON <db>.* TO '<user>'@'%';` |
+| `Database schema is not at Alembic head; current=[...]` | 迁移未执行到 head | 开启 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS` 后重试，或手工 `python -m alembic upgrade head` |
+| `APP_SECRET 未配置` / `APP_SECRET 不安全` | 未设置或长度不足 32 位 | 使用 48 字节以上的随机值 |
+| `生产环境必须设置 ADMIN_USERNAME / ADMIN_PASSWORD` | 生产环境没有显式配置管理员种子 | 补齐两个变量，不能依赖代码默认值 |
+| `ADMIN_PASSWORD 不安全` | 管理员密码不满足生产规则 | 见下节 |
+| `TRUSTED_HOSTS or FRONTEND_ORIGINS/CORS_ORIGINS must be configured in production` | 生产环境没有 Host 白名单 | 配置 `TRUSTED_HOSTS`，包含 `127.0.0.1`、访问域名或 `*` |
+
+### 生产管理员凭据规则
+
+`APP_ENV` 为 `prod` / `production` 时，启动期种子管理员会校验 `ADMIN_USERNAME` 与 `ADMIN_PASSWORD`，不满足会直接退出，表现为 `exit 3` 的 CrashLoopBackOff：
+
+- 密码长度必须 ≥ 12 位；
+- 不区分大小写地禁止包含 `change` 或 `password`；
+- 禁止使用黑名单值：`admin`、`admin123456`、`password`、`123456`、`change-me`、`changeme`；
+- 两个变量都必须显式设置，不能依赖代码里的默认值。
+
+例如 `GxyAdmin2026Test` 合规；`admin123456`（11 位）和 `ChangeMe2026`（包含 `change`）都会导致启动失败。
+
+种子逻辑只在库里**没有任何管理员**时创建账号。账号已存在后修改 `ADMIN_PASSWORD` 不会改密码，应在后台「用户管理」修改，或直接更新 `adminuser.password_hash`。
+
+### 首次部署检查清单
+
+| 检查项 | 要求 |
+|--------|------|
+| 数据库 | 预先创建业务库，字符集 `utf8mb4`；表交给开启自动迁移的实例创建，不要手工建表 |
+| 数据库账号 | 需要 `CREATE` / `ALTER` / `INDEX` / `DROP` 权限 |
+| 迁移 | 只让一个实例开 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS`；多副本时先跑一次性 Job `python -m alembic upgrade head`，其余实例关闭 |
+| 管理员 | `ADMIN_USERNAME`、`ADMIN_PASSWORD` 按上节规则设置 |
+| Host 白名单 | `TRUSTED_HOSTS` 包含访问域名、`127.0.0.1` 和平台探针来源，或直接设为 `*` |
+| 探针 | 使用 TCP 探针或 `httpGet /healthz`，`initialDelaySeconds` ≥ 60，首次启动需要跑迁移和下载验证码模型 |
+| 端口 | 容器端口固定 8147，平台对外端口任意并转发到 8147 |
+| 完成标准 | 日志出现 `Running upgrade` 与 `Application startup complete.`，库内存在 `alembic_version` 与 `admin_user.seed` 审计记录 |
+
+### 迁移后日志被禁用（旧镜像）
+
+`server/migrations/env.py` 曾以默认参数调用 `fileConfig()`，迁移结束后会禁用 uvicorn 等已有 logger。开启自动迁移的实例在启动期抛异常时不会打印任何 traceback，日志只停在 `Context impl MySQLImpl.`，进程随后以 `exit 3` 静默退出。该问题已修复为 `fileConfig(..., disable_existing_loggers=False)`。
+
+仍在旧镜像上排障时，可临时把 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS` 设为 `false`（库已在 head 时不影响启动），恢复日志输出后再定位真实报错。
 
 ## 批量任务卡住
 
