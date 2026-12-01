@@ -6,13 +6,13 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from sqlalchemy import case, func, update
 from sqlmodel import Session, select
-from sqlalchemy import update, case, func
 
 from server.batch_jobs import claim_batch_job_items, count_batch_job_items_by_status
 from server.clockin_preauthorization import build_preauthorization_hooks
 from server.database import engine
-from server.models import DEFAULT_TENANT_ID, BatchJob, BatchJobItem, Tenant, User, AuditLog
+from server.models import DEFAULT_TENANT_ID, AuditLog, BatchJob, BatchJobItem, Tenant, User
 from server.observability import record_task_event
 from server.scheduler import user_to_config
 from server.task_runner import run_task_by_config

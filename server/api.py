@@ -1,11 +1,46 @@
+import datetime
+import hashlib
+import json
+import logging
+import os
+import re
+import threading
+import time
+from collections import OrderedDict
+from typing import Any, Dict, List, Optional
+from urllib.parse import urljoin
+
+import requests
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlmodel import Session, select
+from pydantic import BaseModel
 from sqlalchemy import func
-from server.database import get_session, engine
+from sqlmodel import Session, select
+
+from server.ai_governance import check_ai_generation_quota
+from server.ai_settings import (
+    load_global_ai_settings,
+    merge_ai_settings,
+    sanitize_ai_settings_for_read,
+    save_global_ai_settings,
+    validate_ai_settings,
+)
+from server.auth import (
+    clear_auth_cookie,
+    get_auth_payload,
+    get_client_ip,
+    get_optional_auth_payload,
+    get_user,
+    hash_password,
+    issue_token,
+    permissions_for_payload,
+    require_active_tenant,
+    require_permission,
+    revoke_token_subject,
+    set_auth_cookie,
+    tenant_id_from_payload,
+    verify_password,
+)
 from server.batch_jobs import get_batch_job_item_status_counts
-from server.models import DEFAULT_TENANT_ID, User, UserCreate, UserRead, UserUpdate, UserListRead, AuditLog, BatchJob, BatchJobItem, AdminUser, AppUser, SystemSetting, ClockInPreauthorization
-from server.scheduler import add_user_job, remove_user_job, user_to_config
-from server.task_runner import perform_clock_in, perform_clock_in_makeup, perform_clock_in_makeup_many, run_task_by_config
 from server.clockin_backfill import build_missing_clockin_day_options, normalize_clockin_records, parse_clockin_date
 from server.clockin_preauthorization import (
     BEIJING_TZ,
@@ -19,45 +54,60 @@ from server.clockin_preauthorization import (
     parse_plan_end_date,
     validate_preauthorization_target,
 )
-from server.util.Config import ConfigManager
+from server.coreApi.AiServiceClient import _ai_endpoint_detail, generate_article, get_ai_prompt_version
 from server.coreApi.MainLogicApi import ApiClient
-from server.coreApi.AiServiceClient import generate_article, _ai_endpoint_detail, get_ai_prompt_version
-from server.ai_governance import check_ai_generation_quota
-from server.ai_settings import load_global_ai_settings, merge_ai_settings, sanitize_ai_settings_for_read, save_global_ai_settings, validate_ai_settings
+from server.database import engine, get_session
+from server.http_client import safe_external_error_detail
 from server.idempotency import (
     build_idempotency_request_hash,
     claim_idempotency_record,
     finalize_idempotency_record,
     peek_idempotency_response,
 )
-from typing import List, Any, Dict, Optional
-import datetime
-import hashlib
-import json
-import logging
-import requests
-from pydantic import BaseModel
-from urllib.parse import urljoin
-import time
-import os
-import re
-import threading
-from collections import OrderedDict
-from server.auth import clear_auth_cookie, get_auth_payload, get_user, issue_token, get_optional_auth_payload, get_client_ip, permissions_for_payload, require_active_tenant, require_permission, revoke_token_subject, set_auth_cookie, tenant_id_from_payload, verify_password, hash_password
-from server.rate_limit import check_rate_limit
-from server.security import env_flag, int_env, is_production, is_safe_outbound_url, require_password_strength
-from server.secret_store import decrypt_secret, encrypt_secret
-from server.time_utils import utc_now
-from server.user_runtime import apply_execution_results_to_user, normalize_push_notifications, normalize_smtp_settings, runtime_login_valid, runtime_plan_required, sanitize_execution_results, sync_runtime_fields_to_user
-from server.util.MessagePush import send_test_smtp_message
+from server.models import (
+    DEFAULT_TENANT_ID,
+    AdminUser,
+    AppUser,
+    AuditLog,
+    BatchJob,
+    BatchJobItem,
+    ClockInPreauthorization,
+    SystemSetting,
+    User,
+    UserCreate,
+    UserListRead,
+    UserRead,
+    UserUpdate,
+)
 from server.proxy_settings import (
     PROXY_SETTINGS_KEY,
     encode_proxy_settings,
     load_global_proxy_settings,
     normalize_proxy_settings,
 )
-from server.http_client import safe_external_error_detail
+from server.rate_limit import check_rate_limit
+from server.scheduler import add_user_job, remove_user_job, user_to_config
+from server.secret_store import decrypt_secret, encrypt_secret
+from server.security import env_flag, int_env, is_production, is_safe_outbound_url, require_password_strength
 from server.settings_store import get_setting, upsert_setting
+from server.task_runner import (
+    perform_clock_in,
+    perform_clock_in_makeup,
+    perform_clock_in_makeup_many,
+    run_task_by_config,
+)
+from server.time_utils import utc_now
+from server.user_runtime import (
+    apply_execution_results_to_user,
+    normalize_push_notifications,
+    normalize_smtp_settings,
+    runtime_login_valid,
+    runtime_plan_required,
+    sanitize_execution_results,
+    sync_runtime_fields_to_user,
+)
+from server.util.Config import ConfigManager
+from server.util.MessagePush import send_test_smtp_message
 
 router = APIRouter()
 logger = logging.getLogger(__name__)

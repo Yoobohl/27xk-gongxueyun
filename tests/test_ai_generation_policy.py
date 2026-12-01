@@ -1,7 +1,7 @@
+import importlib
 import socket
 import threading
 import unittest
-import importlib
 from unittest.mock import patch
 
 from server.coreApi.AiServiceClient import _ai_endpoint_detail, _validate_ai_endpoint_policy, generate_article

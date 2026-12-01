@@ -10,7 +10,6 @@ from server.models import AuditLog, User
 from server.user_runtime import apply_execution_results_to_user
 from server.util.MessagePush import MessagePusher
 
-
 SAFE_REGISTRATION = {
     "outRegisterNo": "test-123-AbCd",
     "registerUrl": "alipays://platformapi/startapp?appId=test",

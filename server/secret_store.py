@@ -2,6 +2,7 @@ import base64
 import hashlib
 import logging
 import os
+
 from cryptography.fernet import Fernet, InvalidToken
 
 _PREFIX = "enc$"

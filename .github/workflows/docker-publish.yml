@@ -83,8 +83,8 @@ jobs:
       - name: Run backend tests
         run: uv run python -m unittest discover -s tests
 
-      - name: Compile backend
-        run: uv run python -m compileall server
+      - name: Lint backend
+        run: uv run ruff check .
 
       - name: Run quality gate
         run: uv run python scripts/quality_gate.py

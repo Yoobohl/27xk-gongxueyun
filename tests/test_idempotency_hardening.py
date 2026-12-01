@@ -11,7 +11,11 @@ class IdempotencyHardeningTest(unittest.TestCase):
         SQLModel.metadata.create_all(self.engine)
 
     def test_idempotency_claim_blocks_duplicates_and_replays_completed_response(self):
-        from server.idempotency import claim_idempotency_record, finalize_idempotency_record, build_idempotency_request_hash
+        from server.idempotency import (
+            build_idempotency_request_hash,
+            claim_idempotency_record,
+            finalize_idempotency_record,
+        )
 
         request_hash = build_idempotency_request_hash({"ids": [1, 2], "concurrency": 2, "tenant_id": "default"})
         storage_key = "batch-run:test-20260529"
@@ -53,7 +57,7 @@ class IdempotencyHardeningTest(unittest.TestCase):
         )
 
     def test_idempotency_claim_rejects_reused_key_with_different_payload(self):
-        from server.idempotency import claim_idempotency_record, build_idempotency_request_hash
+        from server.idempotency import build_idempotency_request_hash, claim_idempotency_record
 
         storage_key = "manual-run:test-20260529"
         first_hash = build_idempotency_request_hash({"user_id": 1, "task": "run"})

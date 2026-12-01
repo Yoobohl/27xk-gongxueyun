@@ -4,7 +4,6 @@ import uuid
 from contextlib import contextmanager
 from typing import Iterator, Optional
 
-
 _REQUEST_ID = contextvars.ContextVar("request_id", default="")
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{8,128}$")
 

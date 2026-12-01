@@ -8,8 +8,8 @@ from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from server.clockin_preauthorization import (
-    build_preauthorization_hooks,
     build_alipay_open_urls,
+    build_preauthorization_hooks,
     build_preauthorization_rows,
     claim_preauthorization,
     complete_preauthorization,
@@ -21,7 +21,6 @@ from server.clockin_preauthorization import (
 )
 from server.models import ClockInPreauthorization, User
 from server.time_utils import utc_now
-
 
 RAW_ALIPAY_URL = (
     "alipays://platformapi/startapp?appId=2021003160674131"

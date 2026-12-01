@@ -2,13 +2,15 @@ import base64
 import hashlib
 import hmac
 import json
-import os
-import time
-import secrets
 import logging
+import os
+import secrets
+import time
 from functools import lru_cache
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from server.models import DEFAULT_TENANT_ID
 from server.security import (
     CSRF_COOKIE_NAME,
@@ -198,6 +200,7 @@ def validate_token_subject(payload: dict, db_engine=None) -> dict:
         raise HTTPException(status_code=401, detail="未登录或登录已过期")
 
     from sqlmodel import Session, select
+
     from server.models import AdminUser, AppUser
 
     if db_engine is None:
@@ -241,6 +244,7 @@ def revoke_token_subject(payload: dict | None, *, session=None, db_engine=None) 
     if not payload:
         return False
     from sqlmodel import Session, select
+
     from server.models import AdminUser, AppUser
 
     def _revoke(active_session) -> bool:
@@ -319,6 +323,7 @@ def require_active_tenant(tenant_id: str | None, *, session=None, db_engine=None
     normalized = str(tenant_id or DEFAULT_TENANT_ID).strip() or DEFAULT_TENANT_ID
 
     from sqlmodel import Session
+
     from server.models import Tenant
 
     def _check(active_session):

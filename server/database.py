@@ -2,8 +2,8 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlmodel import SQLModel, Session, create_engine
 from sqlalchemy import inspect, text
+from sqlmodel import Session, SQLModel, create_engine
 
 from server.models import DEFAULT_TENANT_ID, Tenant
 

@@ -5,8 +5,8 @@ from unittest.mock import Mock, patch
 from fastapi import HTTPException
 
 from server import api
-from server.util.Config import ConfigManager
 from server.models import User
+from server.util.Config import ConfigManager
 
 
 class ReportMakeupAllTest(unittest.TestCase):

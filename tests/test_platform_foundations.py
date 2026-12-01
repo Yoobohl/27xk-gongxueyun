@@ -11,7 +11,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import inspect
 from sqlmodel import Session, SQLModel, create_engine, select
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -63,8 +62,9 @@ class PlatformFoundationsTest(unittest.TestCase):
         self.assertIn("tenant_id", {item["name"] for item in inspector.get_columns("auditlog")})
 
     def test_ensure_user_runtime_columns_upgrades_mysql_deleted_by_to_varchar(self):
-        from server.database import ensure_user_runtime_columns
         from sqlalchemy import Text
+
+        from server.database import ensure_user_runtime_columns
 
         inspector = Mock()
         inspector.get_table_names.return_value = ["user"]
@@ -703,6 +703,15 @@ class PlatformFoundationsTest(unittest.TestCase):
         self.assertNotIn("ACTIONS_ALLOW_UNPINNED", workflow)
         self.assertIn("Verify action pinning", workflow)
 
+    def test_ci_runs_backend_lint_with_ruff(self):
+        workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+
+        self.assertIn("uv run ruff check .", workflow)
+        self.assertNotIn("compileall", workflow)
+        self.assertIn("[tool.ruff]", pyproject)
+        self.assertIn('select = ["E4", "E7", "E9", "F", "I"]', pyproject)
+
     def test_ci_runs_frontend_quality_gates(self):
         workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
         package = json.loads((ROOT / "web" / "package.json").read_text(encoding="utf-8"))
@@ -779,8 +788,8 @@ class PlatformFoundationsTest(unittest.TestCase):
 
     def test_admin_management_rejects_invalid_role_and_duplicate_username(self):
         from server import api
-        from server.models import AdminUser
         from server.auth import hash_password
+        from server.models import AdminUser
 
         with Session(self.engine) as session:
             session.add(AdminUser(username="operator", password_hash=hash_password("Op3rator-Secure-Key"), role="operator"))

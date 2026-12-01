@@ -1,12 +1,11 @@
-import ipaddress
 import hmac
+import ipaddress
 import os
 import secrets
 import socket
 from urllib.parse import urlparse
 
 from fastapi import HTTPException
-
 
 SAFE_CSRF_METHODS = {"GET", "HEAD", "OPTIONS", "TRACE"}
 AUTH_COOKIE_NAMES = {"admin_auth_token", "app_auth_token"}

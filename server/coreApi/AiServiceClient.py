@@ -1,13 +1,13 @@
 import contextvars
 import fnmatch
-import os
-import time
 import ipaddress
 import logging
+import os
 import socket
 import threading
+import time
 from contextlib import contextmanager
-from typing import Dict, Any, Optional
+from typing import Any, Dict, Optional
 from urllib.parse import urljoin, urlparse
 
 import requests

@@ -2,18 +2,18 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import random
 import re
 import struct
+import threading
 
-from cv2.typing import MatLike
+import cv2
 import numpy as np
 import onnxruntime as ort
-import cv2
-
-import os
 import requests
-import threading
+from cv2.typing import MatLike
+
 from server.security import is_production
 
 logger = logging.getLogger(__name__)

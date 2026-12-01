@@ -1,6 +1,5 @@
 import os
 
-
 BACKGROUND_ROLES = {"all", "worker", "background", "scheduler"}
 API_ONLY_ROLES = {"api", "web"}
 

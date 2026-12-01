@@ -1,14 +1,18 @@
+import logging
 import os
 import time
-import logging
-from urllib.parse import urlparse
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+
+from server.admin_users import ensure_seed_admin_users
+from server.api import router
 from server.database import (
     create_db_and_tables,
     engine,
@@ -16,13 +20,11 @@ from server.database import (
     should_run_runtime_schema_migrations,
     upgrade_database_schema_to_head,
 )
-from server.api import router
-from server.scheduler import is_scheduler_running, start_scheduler
-from server.admin_users import ensure_seed_admin_users
-from server.queue_worker import is_queue_worker_running, start_queue_worker, stop_queue_worker
-from server.runtime_mode import should_start_background_services
 from server.observability import prometheus_metrics_text, record_http_request, runtime_metrics
+from server.queue_worker import is_queue_worker_running, start_queue_worker, stop_queue_worker
 from server.request_context import request_context
+from server.runtime_mode import should_start_background_services
+from server.scheduler import is_scheduler_running, start_scheduler
 from server.security import apply_security_headers, is_production, require_metrics_access, should_reject_cookie_csrf
 
 logger = logging.getLogger(__name__)
@@ -244,7 +246,7 @@ def on_startup():
 
     if _should_auto_download_captcha_models():
         try:
-            from server.util.CaptchaUtils import ensure_model_exists, MODEL_URLS
+            from server.util.CaptchaUtils import MODEL_URLS, ensure_model_exists
 
             for filename, url in MODEL_URLS.items():
                 ensure_model_exists(filename, url)

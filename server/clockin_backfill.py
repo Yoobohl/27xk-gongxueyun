@@ -2,7 +2,6 @@ import datetime
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
-
 CLOCKIN_TYPE_LABELS = {
     "START": "上班",
     "END": "下班",

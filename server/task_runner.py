@@ -1,13 +1,14 @@
+import json
 import logging
 import os
-import json
 import random
 import time
-from datetime import datetime, timedelta, time as datetime_time
-from typing import Dict, List, Optional, Any, Callable
+from datetime import datetime, timedelta
+from datetime import time as datetime_time
+from typing import Any, Callable, Dict, List, Optional
 
-from server.coreApi.MainLogicApi import ApiClient
-from server.coreApi.AiServiceClient import generate_article
+from sqlmodel import Session
+
 from server.ai_governance import check_ai_generation_quota
 from server.ai_settings import load_global_ai_settings
 from server.clockin_backfill import (
@@ -16,20 +17,21 @@ from server.clockin_backfill import (
     normalize_clockin_records,
     parse_clockin_date,
 )
+from server.coreApi.AiServiceClient import generate_article
+from server.coreApi.MainLogicApi import ApiClient
 from server.database import engine
 from server.models import DEFAULT_TENANT_ID
 from server.settings_store import get_setting
-from server.util.Config import ConfigManager
-from server.util.MessagePush import MessagePusher
 from server.user_runtime import (
     build_effective_push_notifications,
     normalize_smtp_settings,
     runtime_login_valid,
 )
-from server.util.HelperFunctions import desensitize_name, is_holiday
+from server.util.Config import ConfigManager
 from server.util.FileUploader import upload_img
+from server.util.HelperFunctions import desensitize_name, is_holiday
 from server.util.LoggerContext import _log_ctx
-from sqlmodel import Session
+from server.util.MessagePush import MessagePusher
 
 logger = logging.getLogger("server.task_runner")
 

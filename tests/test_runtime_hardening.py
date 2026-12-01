@@ -3,11 +3,12 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from sqlmodel import SQLModel, create_engine
+
 from server import auth
 from server.coreApi.AiServiceClient import generate_article
 from server.rate_limit import check_rate_limit, clear_memory_rate_limits
 from server.util.Config import ConfigManager
-from sqlmodel import SQLModel, create_engine
 
 
 class FakeRequest:

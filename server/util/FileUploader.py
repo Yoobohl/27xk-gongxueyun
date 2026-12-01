@@ -1,7 +1,8 @@
-import os
 import io
 import logging
+import os
 import random
+
 from PIL import Image
 
 from server.coreApi.FileUploadApi import upload

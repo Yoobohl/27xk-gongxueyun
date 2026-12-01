@@ -1,8 +1,11 @@
 import os
+
 from sqlmodel import Session, select
-from server.models import DEFAULT_TENANT_ID, AdminUser, AuditLog
+
 from server.auth import hash_password
+from server.models import DEFAULT_TENANT_ID, AdminUser, AuditLog
 from server.security import require_safe_admin_credentials
+
 
 def ensure_seed_admin_users() -> None:
     from server.database import engine

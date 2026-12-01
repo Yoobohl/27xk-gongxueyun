@@ -1,20 +1,24 @@
-import logging
 import datetime
+import logging
 import os
 import time
+from typing import Any, Dict
 from zoneinfo import ZoneInfo
+
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
-from server.task_runner import run_task_by_config
+from sqlmodel import Session, select
+
 from server.clockin_preauthorization import build_preauthorization_hooks
 from server.database import engine
-from server.models import DEFAULT_TENANT_ID, Tenant, User
-from server.user_runtime import apply_execution_results_to_user, user_to_config as build_user_config
-from sqlmodel import Session, select
-from typing import Dict, Any
 from server.execution_locks import acquire_task_lock, release_task_lock
+from server.models import DEFAULT_TENANT_ID, Tenant, User
 from server.observability import record_task_event
 from server.security import int_env
+from server.task_runner import run_task_by_config
+from server.user_runtime import apply_execution_results_to_user
+from server.user_runtime import user_to_config as build_user_config
+
 
 def _resolve_scheduler_timezone():
     tz_name = (os.getenv("SCHEDULER_TIMEZONE") or os.getenv("TZ") or "").strip()

@@ -14,7 +14,6 @@ from server.auth import issue_token, verify_token
 from server.models import ClockInPreauthorization, User
 from server.time_utils import utc_now
 
-
 BEIJING_TZ = ZoneInfo("Asia/Shanghai")
 VALID_TARGET_TYPES = {"START", "END", "MAKEUP"}
 REGISTRATION_TICKET_PURPOSE = "clockin_preauthorization"

@@ -3,8 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from sqlmodel import Session, select
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import Session, SQLModel, create_engine, select
 
 
 class ObservabilityTest(unittest.TestCase):
@@ -130,8 +129,8 @@ class ObservabilityTest(unittest.TestCase):
         self.assertIn('automoguding_http_requests_recent_total{status="5xx"} 1', text)
 
     def test_runtime_metrics_uses_short_lived_cache(self):
-        from server.models import TaskExecutionEvent
         import server.observability as observability
+        from server.models import TaskExecutionEvent
 
         with Session(self.engine) as session:
             session.add(TaskExecutionEvent(source="api", event="finish", task_key="manual:1", status="success"))

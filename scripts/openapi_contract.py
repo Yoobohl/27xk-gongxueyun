@@ -1,10 +1,9 @@
 import argparse
-from importlib import metadata as importlib_metadata
 import json
 import sys
+from importlib import metadata as importlib_metadata
 from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
