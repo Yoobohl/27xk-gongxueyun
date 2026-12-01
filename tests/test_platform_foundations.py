@@ -566,6 +566,21 @@ class PlatformFoundationsTest(unittest.TestCase):
                 compose_name,
             )
 
+    def test_docker_image_ships_alembic_ini_for_runtime_migration(self):
+        dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+
+        self.assertIn("COPY alembic.ini ./alembic.ini", dockerfile)
+
+    def test_compose_app_service_enables_runtime_schema_migrations(self):
+        for compose_name in ("docker-compose.yml", "docker-compose.image.yml"):
+            compose = (ROOT / compose_name).read_text(encoding="utf-8")
+            app_block = compose.split("\n  app:", 1)[1].split("\n  worker:", 1)[0]
+            worker_block = compose.split("\n  worker:", 1)[1]
+
+            self.assertIn('ALLOW_RUNTIME_SCHEMA_MIGRATIONS: "true"', app_block, compose_name)
+            self.assertNotIn('ALLOW_RUNTIME_SCHEMA_MIGRATIONS: "true"', worker_block, compose_name)
+            self.assertIn("condition: service_healthy", worker_block, compose_name)
+
     def test_ci_runs_dependency_and_image_security_scans(self):
         workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
 

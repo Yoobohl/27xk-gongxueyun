@@ -99,6 +99,8 @@ services:
       - "${APP_PORT:-8147}:8147"
     environment:
       <<: *app-env
+      # app 负责启动时执行 Alembic 升级；worker 保持只读校验，避免并发 DDL
+      ALLOW_RUNTIME_SCHEMA_MIGRATIONS: "true"
       APP_ROLE: api
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8147/healthz', timeout=5).read()"]
@@ -109,6 +111,9 @@ services:
 
   worker:
     <<: *app-common
+    depends_on:
+      app:
+        condition: service_healthy
     environment:
       <<: *app-env
       APP_ROLE: worker

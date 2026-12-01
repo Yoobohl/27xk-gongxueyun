@@ -153,6 +153,10 @@ AutoMoGuDing SaaS 是一个自托管的工学云自动化平台，提供管理�
 单实例在启动时升级，可设置 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS=true`。迁移失败时应用会
 停止启动，不会在不完整的数据库结构上继续提供 API。
 
+两套 Compose 的 `app` 服务已在 `environment` 中显式设置
+`ALLOW_RUNTIME_SCHEMA_MIGRATIONS: "true"`，启动时先执行 `alembic upgrade head`；
+`worker` 保持关闭并等待 `app` 健康后再启动，避免多实例同时执行 DDL。
+
 Windows PowerShell：
 
 ```powershell

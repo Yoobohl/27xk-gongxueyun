@@ -46,6 +46,8 @@ RUN if [ -n "$PIP_INDEX_URL" ]; then \
       python -m pip install --no-cache-dir -r requirements.txt ; \
     fi
 
+# alembic.ini 必须放在 /app 根目录，供运行时 alembic upgrade head 读取
+COPY alembic.ini ./alembic.ini
 COPY server/ ./server/
 COPY --from=frontend-build /app/web/dist ./web/dist
 
