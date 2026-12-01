@@ -32,8 +32,6 @@ RUN if [ -n "$APT_MIRROR" ]; then \
     fi && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-      libgl1 \
-      libglib2.0-0 \
       ca-certificates \
       tzdata \
     && rm -rf /var/lib/apt/lists/*

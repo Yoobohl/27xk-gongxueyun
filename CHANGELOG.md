@@ -21,6 +21,7 @@
 - 质量门脚本扫描 Python 文件时排除 `.venv`、`venv`、`web/dist` 等本地生成目录，避免 uv 虚拟环境里的第三方代码导致门禁失败。
 - Trivy 文件系统扫描跳过 `.venv`、`web/node_modules`、`web/dist`、`server/models_onnx`，依赖漏洞交由 `pip-audit` / `npm audit` 覆盖。
 - CI 构建加 `concurrency`，同 ref 连续推送时取消上一轮；纯文档 / `deploy/` 改动不再触发镜像构建。
+- 镜像不再安装 `libgl1` / `libglib2.0-0`（`opencv-python-headless` 不需要），apt 层从 72MB 降到几乎为 0，镜像体积 427MB → 354MB。
 - 镜像不再对 `/app` 整棵树执行 `chown`，改用 `COPY --chown` 只给运行期需要写的 `server/images`、`server/models_onnx` 授权，镜像体积从 580MB 降到 427MB。
 - 镜像构建把 `ARG BUILD_DATE/BUILD_VERSION/VCS_REF` 与 `LABEL` 移到依赖层之后，避免每次构建因元数据变化重建 `apt`、`uv sync` 等层（本地实测第二次构建全部命中缓存，4.7s 完成）。
 - 管理端地图预览高度可拖动调整（拖动右下角，180px 到视口 80% 之间），并按浏览器本地记住上次高度，默认桌面 300px、窄屏 240px。
