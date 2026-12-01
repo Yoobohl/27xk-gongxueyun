@@ -38,9 +38,19 @@ export default defineConfig(({ mode }) => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            vue: ['vue', 'vue-router'],
-            axios: ['axios'],
+          // Vite 8 由 rolldown 打包，manualChunks 只接受函数形式
+          manualChunks(id) {
+            if (
+              id.includes('node_modules/vue/') ||
+              id.includes('node_modules/@vue/') ||
+              id.includes('node_modules/vue-router/')
+            ) {
+              return 'vue'
+            }
+            if (id.includes('node_modules/axios/')) {
+              return 'axios'
+            }
+            return undefined
           },
         },
       },

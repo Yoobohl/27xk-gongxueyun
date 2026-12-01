@@ -646,9 +646,9 @@ class PlatformFoundationsTest(unittest.TestCase):
         vite_lock = lock["packages"][""]["devDependencies"]["vite"]
         vite_version = tuple(int(part) for part in lock["packages"]["node_modules/vite"]["version"].split("."))
 
-        self.assertEqual(vite_spec, "^7.3.4")
-        self.assertEqual(vite_lock, "^7.3.4")
-        self.assertGreaterEqual(vite_version, (7, 3, 4))
+        self.assertEqual(vite_spec, "^8.4.0")
+        self.assertEqual(vite_lock, "^8.4.0")
+        self.assertGreaterEqual(vite_version, (8, 4, 0))
 
     def test_frontend_lockfile_uses_non_vulnerable_form_data(self):
         lock = json.loads((ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
@@ -676,9 +676,9 @@ class PlatformFoundationsTest(unittest.TestCase):
         axios_lock = lock["packages"][""]["dependencies"]["axios"]
         axios_version = tuple(int(part) for part in lock["packages"]["node_modules/axios"]["version"].split("."))
 
-        self.assertEqual(axios_spec, "^1.15.2")
-        self.assertEqual(axios_lock, "^1.15.2")
-        self.assertGreaterEqual(axios_version, (1, 15, 2))
+        self.assertEqual(axios_spec, "^1.21.1")
+        self.assertEqual(axios_lock, "^1.21.1")
+        self.assertGreaterEqual(axios_version, (1, 21, 1))
         self.assertNotIn('"version": "1.13.2"', (ROOT / "web" / "package-lock.json").read_text(encoding="utf-8"))
 
     def test_ci_generates_signed_supply_chain_artifacts(self):
