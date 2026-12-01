@@ -23,6 +23,8 @@
 
 ### 安全
 
+- 升级存在安全公告的依赖：`cryptography` 48.0.1 → 50.0.0、`pillow` 12.3.0 → 13.0.0、`filelock` 4.1.0 → 4.3.2，`uv run pip-audit` 恢复无已知漏洞。
+- 因 `pillow` 13 要求 Python ≥ 3.11，最低 Python 版本、镜像基础镜像 `python:3.11-slim`、`.python-version` 和 CI 解释器统一提升到 3.11。
 - `outRegisterNo` 按业务要求明文保存，但不会进入列表响应、日志、审计详情、通知或执行历史；`registerUrl` 和签名票据不持久化。
 - 预授权签名票据限制用途、租户、用户、日期和类型，有效期为 30 分钟；旧票据不能重新激活已消费凭据。
 

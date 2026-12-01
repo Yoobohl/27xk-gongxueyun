@@ -697,7 +697,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
 
         self.assertIn("FROM node:20-alpine@", dockerfile)
-        self.assertIn("FROM python:3.10-slim@", dockerfile)
+        self.assertIn("FROM python:3.11-slim@", dockerfile)
         self.assertNotIn("ACTIONS_ALLOW_UNPINNED", workflow)
         self.assertIn("Verify action pinning", workflow)
 
