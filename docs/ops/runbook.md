@@ -160,9 +160,9 @@ Docker Publish 使用 GitHub OIDC 为 GHCR digest 执行无密钥签名。部署
 
 ```bash
 cosign verify \
-  --certificate-identity-regexp "https://github.com/27xk/gongxueyun/.github/workflows/docker-publish.yml@refs/.*" \
+  --certificate-identity-regexp "https://github.com/yoobohl/27xk-gongxueyun/.github/workflows/docker-publish.yml@refs/.*" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
-  "ghcr.io/27xk/gongxueyun@sha256:<digest>"
+  "ghcr.io/yoobohl/27xk-gongxueyun@sha256:<digest>"
 ```
 
 验签必须同时满足仓库工作流身份和 GitHub Actions OIDC issuer。只有镜像能拉取但验签失败时，应检查 digest、工作流身份、签名步骤和发布 Run，不要改为跳过验签。

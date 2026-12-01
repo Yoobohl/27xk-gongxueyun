@@ -183,10 +183,10 @@ npm run dev
 | `app` | `api` | Web / API，不运行定时任务和批量队列 |
 | `worker` | `worker` | APScheduler 定时任务和批量任务队列 |
 
-预构建镜像默认使用 `ghcr.io/27xk/gongxueyun:latest`。如需检查并拉取指定镜像更新，可在 Windows PowerShell 中运行：
+预构建镜像默认使用 `ghcr.io/yoobohl/27xk-gongxueyun:latest`。如需检查并拉取指定镜像更新，可在 Windows PowerShell 中运行：
 
 ```powershell
-$env:APP_IMAGE = 'ghcr.io/27xk/gongxueyun:latest'
+$env:APP_IMAGE = 'ghcr.io/yoobohl/27xk-gongxueyun:latest'
 ./scripts/check-image-update.ps1
 ```
 

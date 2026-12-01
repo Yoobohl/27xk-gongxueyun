@@ -86,7 +86,7 @@ x-app-env: &app-env
   DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
 
 x-app-common: &app-common
-  image: ${APP_IMAGE:-ghcr.io/27xk/gongxueyun:latest}
+  image: ${APP_IMAGE:-ghcr.io/yoobohl/27xk-gongxueyun:latest}
   pull_policy: always
   volumes:
     - ./data/images:/app/server/images

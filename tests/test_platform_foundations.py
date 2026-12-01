@@ -581,6 +581,12 @@ class PlatformFoundationsTest(unittest.TestCase):
             self.assertNotIn('ALLOW_RUNTIME_SCHEMA_MIGRATIONS: "true"', worker_block, compose_name)
             self.assertIn("condition: service_healthy", worker_block, compose_name)
 
+    def test_prebuilt_compose_defaults_to_project_registry_namespace(self):
+        compose = (ROOT / "docker-compose.image.yml").read_text(encoding="utf-8")
+
+        self.assertIn("${APP_IMAGE:-ghcr.io/yoobohl/27xk-gongxueyun:latest}", compose)
+        self.assertNotIn("ghcr.io/27xk/", compose)
+
     def test_ci_runs_dependency_and_image_security_scans(self):
         workflow = (ROOT / ".github" / "workflows" / "docker-publish.yml").read_text(encoding="utf-8")
 
