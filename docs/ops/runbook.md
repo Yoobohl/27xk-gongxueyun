@@ -18,7 +18,7 @@
 
 | 检查项 | 命令 / 文件 | 处理 |
 |--------|-------------|------|
-| Python 依赖 | `server/requirements.txt` | 升级受影响包并做回归确认 |
+| Python 依赖 | `pyproject.toml`、`uv.lock` | 升级受影响包、重新 `uv lock` 并做回归确认 |
 | 前端依赖 | `web/package.json`、`web/package-lock.json` | 升级依赖锁定文件，必要时调整依赖声明 |
 | GitHub Actions | `.github/workflows/docker-publish.yml` | 外部 action 的 `uses:` 必须钉到完整 40 位 commit SHA |
 | Docker 基础镜像 | `Dockerfile` | `FROM` 必须使用 `@sha256:` digest |
@@ -30,8 +30,8 @@ Docker Publish 只有一个主 Job，但镜像步骤位于全部质量门之后�
 
 | 阶段 | 关键步骤 | 失败影响 |
 |------|----------|----------|
-| 后端准备 | 安装依赖、`pip-audit`、Alembic 迁移 | 后端测试和后续步骤不执行 |
-| 后端验证 | unittest、compileall、质量门、备份恢复演练 | Node、Trivy 和 Docker 全部跳过 |
+| 后端准备 | `uv sync`、`pip-audit`、Alembic 迁移 | 后端测试和后续步骤不执行 |
+| 后端验证 | unittest、ruff、质量门、备份恢复演练 | Node、Trivy 和 Docker 全部跳过 |
 | 前端验证 | `npm ci`、审计、lint、测试、构建 | Trivy 和 Docker 全部跳过 |
 | 文件系统扫描 | Trivy `CRITICAL,HIGH` | 镜像登录、构建和推送跳过 |
 | 镜像发布 | Buildx、登录、metadata、build and push | 签名和验签跳过 |
@@ -44,8 +44,8 @@ GitHub Job 元数据中的 `skipped` 表示前置步骤已经失败，不代表�
 `tests/test_openapi_contract.py` 比较运行时生成结果和 `docs/api/openapi-contract.json`。FastAPI 版本不同可能改变框架内置的验证错误 schema，因此不能使用全局旧环境生成快照。
 
 ```powershell
-python -m pip install -r server/requirements.txt
-python scripts/openapi_contract.py --write
+uv sync
+uv run python scripts/openapi_contract.py --write
 python -m unittest discover -s tests -p "test_openapi_contract.py" -v
 ```
 

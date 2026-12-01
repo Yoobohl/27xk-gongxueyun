@@ -16,6 +16,7 @@
 - 同步根 README、前后端说明、功能速查、运行手册、贡献指南和 Roadmap，统一当前接口、部署、CI 和排障口径。
 - 预授权日期根据用户创建日、实习计划结束日、打卡星期和上下班时间动态生成；过去日期每天只允许 1 次补卡凭据消费。
 - 清理静态检查确认的无用 Python 导入和局部变量，不改变运行行为。
+- Python 依赖与虚拟环境统一由 uv 管理：新增 `pyproject.toml`、`uv.lock` 和 `.python-version`，移除 `server/requirements.txt`；镜像构建、CI、OpenAPI 契约脚本和文档改为 `uv sync` / `uv run`。
 - 预构建镜像默认地址迁移到本项目命名空间 `ghcr.io/yoobohl/27xk-gongxueyun`，同步更新 README 和运行手册中的拉取、验签示例。
 
 ### 安全

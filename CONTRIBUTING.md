@@ -31,9 +31,9 @@
 
 | 目标 | 命令 |
 |------|------|
-| 安装后端依赖 | `pip install -r server/requirements.txt` |
-| 升级数据库 | `python -m alembic upgrade head` |
-| 启动后端 | `python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` |
+| 安装后端依赖 | `uv sync` |
+| 升级数据库 | `uv run python -m alembic upgrade head` |
+| 启动后端 | `uv run python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` |
 | 安装前端依赖 | `cd web && npm ci` |
 | 启动前端 | `cd web && npm run dev` |
 
@@ -41,13 +41,13 @@
 
 | 范围 | 命令 | 通过标准 |
 |------|------|----------|
-| 后端测试 | `python -m unittest discover -s tests` | 0 个失败和错误 |
-| Python 编译 | `python -m compileall server` | 退出码为 0 |
-| OpenAPI 契约 | `python scripts/openapi_contract.py` | 快照与运行时一致 |
-| 后端质量门 | `python scripts/quality_gate.py` | 输出 `Quality gate passed` |
-| 供应链策略 | `python scripts/verify_supply_chain_policy.py` | action 和基础镜像固定策略通过 |
-| 备份恢复 | `python scripts/backup_restore_drill.py` | 输出 `"ok": true` |
-| Python 审计 | `pip-audit -r server/requirements.txt` | 无已知漏洞 |
+| 后端测试 | `uv run python -m unittest discover -s tests` | 0 个失败和错误 |
+| Python 静态检查 | `uv run ruff check .` | 退出码为 0 |
+| OpenAPI 契约 | `uv run python scripts/openapi_contract.py` | 快照与运行时一致 |
+| 后端质量门 | `uv run python scripts/quality_gate.py` | 输出 `Quality gate passed` |
+| 供应链策略 | `uv run python scripts/verify_supply_chain_policy.py` | action 和基础镜像固定策略通过 |
+| 备份恢复 | `uv run python scripts/backup_restore_drill.py` | 输出 `"ok": true` |
+| Python 审计 | `uv run pip-audit` | 无已知漏洞 |
 | 前端审计 | `cd web && npm audit --audit-level=high` | 无高危或严重漏洞 |
 | 前端检查 | `cd web && npm run lint && npm test` | 两个命令均退出 0 |
 | 前端构建 | `cd web && npm run build` | Vite 构建成功 |

@@ -132,7 +132,8 @@ AutoMoGuDing SaaS 是一个自托管的工学云自动化平台，提供管理�
 
 | 组件 | 版本建议 | 说明 |
 |------|----------|------|
-| Python | 3.10+ | 后端运行和测试 |
+| Python | 3.10 - 3.12 | 后端运行和测试 |
+| uv | 0.13+ | 后端依赖、虚拟环境和工具链管理 |
 | Node.js | 20+ | 前端开发和构建 |
 | MySQL | 8+ | 唯一支持的数据库 |
 | Docker Compose | v2+ | 一体化部署 |
@@ -141,9 +142,9 @@ AutoMoGuDing SaaS 是一个自托管的工学云自动化平台，提供管理�
 
 | 步骤 | 命令 | 说明 |
 |------|------|------|
-| 安装后端依赖 | `pip install -r server/requirements.txt` | 建议使用虚拟环境 |
-| 升级数据库 | `python -m alembic upgrade head` | 生产和联调优先使用迁移 |
-| 启动后端 | `python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` | API 默认在 `8147` |
+| 安装后端依赖 | `uv sync` | 按 `uv.lock` 创建 `.venv`，含 ruff 与 pip-audit |
+| 升级数据库 | `uv run python -m alembic upgrade head` | 生产和联调优先使用迁移 |
+| 启动后端 | `uv run python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` | API 默认在 `8147` |
 | 安装前端依赖 | `cd web && npm install` | 首次开发执行 |
 | 启动前端 | `cd web && npm run dev` | Vite 默认 `5173`，`/api` 代理到后端 |
 | 修改代理目标 | `VITE_API_PROXY_TARGET=http://127.0.0.1:8147 npm run dev` | 后端不在默认地址时使用 |
@@ -161,8 +162,9 @@ Windows PowerShell：
 
 ```powershell
 Copy-Item .env.example .env
-python -m alembic upgrade head
-python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147
+uv sync
+uv run python -m alembic upgrade head
+uv run python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147
 
 cd web
 npm install
@@ -196,13 +198,13 @@ $env:APP_IMAGE = 'ghcr.io/yoobohl/27xk-gongxueyun:latest'
 
 | 范围 | 命令 |
 |------|------|
-| 后端测试 | `python -m unittest discover -s tests` |
-| 后端编译 | `python -m compileall server` |
-| OpenAPI 契约 | `python scripts/openapi_contract.py` |
-| 后端质量门 | `python scripts/quality_gate.py` |
-| 供应链策略 | `python scripts/verify_supply_chain_policy.py` |
-| 备份恢复演练 | `python scripts/backup_restore_drill.py` |
-| Python 依赖审计 | `pip-audit -r server/requirements.txt` |
+| 后端测试 | `uv run python -m unittest discover -s tests` |
+| 后端静态检查 | `uv run ruff check .` |
+| OpenAPI 契约 | `uv run python scripts/openapi_contract.py` |
+| 后端质量门 | `uv run python scripts/quality_gate.py` |
+| 供应链策略 | `uv run python scripts/verify_supply_chain_policy.py` |
+| 备份恢复演练 | `uv run python scripts/backup_restore_drill.py` |
+| Python 依赖审计 | `uv run pip-audit` |
 | 前端安装 | `cd web && npm ci` |
 | 前端审计 | `cd web && npm audit --audit-level=high` |
 | 前端检查 | `cd web && npm run lint && npm test` |

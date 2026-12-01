@@ -9,6 +9,9 @@ COPY web/ ./web/
 RUN cd web && npm run build
 
 # 阶段 2：构建后端运行环境
+# uv 二进制以 digest 固定；构建镜像时无需 pip
+FROM ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff AS uv
+
 FROM python:3.10-slim@sha256:70f65c721aaddfb22b20ed6ec12606c59d9592493c5fcb6639f3d0e8ba3fbc10
 WORKDIR /app
 
@@ -22,9 +25,14 @@ LABEL org.opencontainers.image.created=$BUILD_DATE \
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/app/.venv \
+    PATH="/app/.venv/bin:$PATH" \
     TZ=Asia/Shanghai \
     DEBIAN_FRONTEND=noninteractive
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 ARG APT_MIRROR=""
 RUN if [ -n "$APT_MIRROR" ]; then \
@@ -38,12 +46,12 @@ RUN if [ -n "$APT_MIRROR" ]; then \
       tzdata \
     && rm -rf /var/lib/apt/lists/*
 
-COPY server/requirements.txt ./
-ARG PIP_INDEX_URL=""
-RUN if [ -n "$PIP_INDEX_URL" ]; then \
-      python -m pip install --no-cache-dir -r requirements.txt -i "$PIP_INDEX_URL" ; \
+COPY pyproject.toml uv.lock .python-version ./
+ARG UV_INDEX_URL=""
+RUN if [ -n "$UV_INDEX_URL" ]; then \
+      UV_DEFAULT_INDEX="$UV_INDEX_URL" uv sync --frozen --no-dev ; \
     else \
-      python -m pip install --no-cache-dir -r requirements.txt ; \
+      uv sync --frozen --no-dev ; \
     fi
 
 # alembic.ini 必须放在 /app 根目录，供运行时 alembic upgrade head 读取

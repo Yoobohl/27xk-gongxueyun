@@ -597,26 +597,40 @@ class PlatformFoundationsTest(unittest.TestCase):
         self.assertNotIn("aquasecurity/setup-trivy@v0.2.1", workflow)
         self.assertNotIn("aquasecurity/trivy-action@915b19bbe73b92a6cf82a1bc12b087c9a19a5fe2", workflow)
 
-    def test_backend_requirements_do_not_pin_vulnerable_python_multipart(self):
-        requirements = (ROOT / "server" / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        version = None
-        for line in requirements:
-            if line.startswith("python-multipart=="):
-                version = tuple(int(part) for part in line.split("==", 1)[1].split("."))
-                break
-
-        self.assertIsNotNone(version)
-        self.assertGreaterEqual(version, (0, 0, 31))
-        self.assertNotIn("python-multipart==0.0.9", "\n".join(requirements))
-
-    def test_backend_requirements_pin_recent_audit_fixes(self):
-        requirements = (ROOT / "server" / "requirements.txt").read_text(encoding="utf-8").splitlines()
-        versions = {}
-        for line in requirements:
-            if "==" not in line:
+    def _pinned_dependencies(self) -> dict[str, tuple[int, ...]]:
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8").splitlines()
+        versions: dict[str, tuple[int, ...]] = {}
+        in_dependencies = False
+        for raw_line in pyproject:
+            line = raw_line.strip()
+            if line.startswith("dependencies = ["):
+                in_dependencies = True
                 continue
-            name, version = line.split("==", 1)
+            if in_dependencies and line.startswith("]"):
+                break
+            if not in_dependencies or not line.startswith('"'):
+                continue
+            spec = line.strip('",').split(";", 1)[0].strip()
+            if "==" not in spec:
+                continue
+            name, version = spec.split("==", 1)
             versions[name] = tuple(int(part) for part in version.split("."))
+        return versions
+
+    def test_backend_dependencies_are_managed_by_uv(self):
+        self.assertTrue((ROOT / "pyproject.toml").exists())
+        self.assertTrue((ROOT / "uv.lock").exists())
+        self.assertTrue((ROOT / ".python-version").exists())
+        self.assertFalse((ROOT / "server" / "requirements.txt").exists())
+
+    def test_backend_dependencies_do_not_pin_vulnerable_python_multipart(self):
+        versions = self._pinned_dependencies()
+
+        self.assertIn("python-multipart", versions)
+        self.assertGreaterEqual(versions["python-multipart"], (0, 0, 31))
+
+    def test_backend_dependencies_pin_recent_audit_fixes(self):
+        versions = self._pinned_dependencies()
 
         self.assertGreaterEqual(versions["fastapi"], (0, 136, 3))
         self.assertGreaterEqual(versions["starlette"], (1, 3, 1))

@@ -21,9 +21,9 @@
 
 | 场景 | 命令 | 说明 |
 |------|------|------|
-| 安装依赖 | `pip install -r server/requirements.txt` | 建议在虚拟环境执行 |
-| 数据库迁移 | `python -m alembic upgrade head` | 生产发布前必须执行 |
-| 本地后端 | `python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` | 默认读取项目根目录 `.env` |
+| 安装依赖 | `uv sync` | 按 `uv.lock` 创建项目根目录 `.venv` |
+| 数据库迁移 | `uv run python -m alembic upgrade head` | 生产发布前必须执行 |
+| 本地后端 | `uv run python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147` | 默认读取项目根目录 `.env` |
 | API 文档 | `http://localhost:8147/docs` | 本地默认开启，生产需 `EXPOSE_API_DOCS=true` |
 | OpenAPI | `http://localhost:8147/openapi.json` | 本地默认开启，生产需 `EXPOSE_API_DOCS=true` |
 
@@ -362,12 +362,13 @@ python -m alembic upgrade head
 
 Docker Publish 在构建镜像前执行以下后端步骤：
 
-1. `python scripts/verify_supply_chain_policy.py`
-2. `pip-audit -r server/requirements.txt`
-3. `python -m alembic upgrade head`
-4. `python -m unittest discover -s tests`
-5. `python -m compileall server`
-6. `python scripts/quality_gate.py`
-7. `python scripts/backup_restore_drill.py`
+1. `uv sync --frozen`
+2. `uv run python scripts/verify_supply_chain_policy.py`
+3. `uv run pip-audit`
+4. `uv run python -m alembic upgrade head`
+5. `uv run python -m unittest discover -s tests`
+6. `uv run ruff check .`
+7. `uv run python scripts/quality_gate.py`
+8. `uv run python scripts/backup_restore_drill.py`
 
-修改 FastAPI 路由、请求模型或响应模型后，使用与 `server/requirements.txt` 一致的依赖运行 `python scripts/openapi_contract.py --write`，并提交 `docs/api/openapi-contract.json`。契约脚本会校验 FastAPI、Starlette 和 SQLModel 的固定版本；版本不一致时会拒绝检查或覆盖快照，请先运行 `python -m pip install -r server/requirements.txt`。
+修改 FastAPI 路由、请求模型或响应模型后，在 `uv.lock` 锁定的依赖下运行 `uv run python scripts/openapi_contract.py --write`，并提交 `docs/api/openapi-contract.json`。契约脚本会校验 FastAPI、Starlette 和 SQLModel 的固定版本；版本不一致时会拒绝检查或覆盖快照，请先运行 `uv sync`。

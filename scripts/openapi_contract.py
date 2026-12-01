@@ -16,18 +16,28 @@ SCHEMA_DEPENDENCY_PACKAGES = ("fastapi", "starlette", "sqlmodel")
 
 
 def _required_schema_dependency_versions() -> dict[str, str]:
-    requirements_path = ROOT / "server" / "requirements.txt"
+    # Python 3.10 没有 tomllib，这里只解析 pyproject.toml 的 [project].dependencies 行
+    pyproject_path = ROOT / "pyproject.toml"
     pinned: dict[str, str] = {}
-    for raw_line in requirements_path.read_text(encoding="utf-8").splitlines():
+    in_dependencies = False
+    for raw_line in pyproject_path.read_text(encoding="utf-8").splitlines():
         line = raw_line.strip()
+        if line.startswith("dependencies = ["):
+            in_dependencies = True
+            continue
+        if in_dependencies and line.startswith("]"):
+            break
+        if not in_dependencies or not line.startswith('"'):
+            continue
+        spec = line.strip('",').split(";", 1)[0].strip()
         for package in SCHEMA_DEPENDENCY_PACKAGES:
             prefix = f"{package}=="
-            if line.lower().startswith(prefix):
-                pinned[package] = line[len(prefix) :].strip()
+            if spec.lower().startswith(prefix):
+                pinned[package] = spec[len(prefix) :].strip()
     missing = [package for package in SCHEMA_DEPENDENCY_PACKAGES if package not in pinned]
     if missing:
         raise RuntimeError(
-            "OpenAPI schema dependencies must be exactly pinned: "
+            "OpenAPI schema dependencies must be exactly pinned in pyproject.toml: "
             + ", ".join(missing)
         )
     return pinned
@@ -44,7 +54,7 @@ def require_contract_generator_environment() -> None:
         raise RuntimeError(
             "OpenAPI contract generation requires pinned dependencies: "
             + ", ".join(mismatches)
-            + ". Run: python -m pip install -r server/requirements.txt"
+            + ". Run: uv sync"
         )
 
 

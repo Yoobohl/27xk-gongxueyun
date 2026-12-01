@@ -18,9 +18,11 @@ AutoMoGuDing SaaS（工学云打卡管理平台）是一个面向多用户托管
 
 后端从项目根目录 `.env` 读取配置，核心数据库配置是 `DATABASE_URL`，且当前只支持 MySQL。
 
+后端依赖和虚拟环境由 uv 管理，依赖声明在 `pyproject.toml`，锁定版本在 `uv.lock`。
+
 ```bash
-pip install -r server/requirements.txt
-python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147
+uv sync
+uv run python -m uvicorn server.main:app --reload --host 0.0.0.0 --port 8147
 ```
 
 API 文档：`http://localhost:8147/docs`
@@ -45,13 +47,16 @@ docker compose up -d --build
 
 ### Lint / Test
 
-当前仓库已有后端单元测试，但没有标准化 lint 脚本，也没有前端测试脚本。
+后端使用 unittest 做单元测试，使用 ruff 做静态检查；前端使用 `npm run lint` 和 `npm test`。
 
 ```bash
-python -m unittest discover -s tests
-python -m compileall server
+uv run ruff check .
+uv run python -m unittest discover -s tests
+uv run python scripts/quality_gate.py
 
 cd web
+npm run lint
+npm test
 npm run build
 ```
 
