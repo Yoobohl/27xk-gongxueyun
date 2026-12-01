@@ -19,6 +19,7 @@
 - 清理静态检查确认的无用 Python 导入和局部变量，不改变运行行为。
 - 运行手册补充容器启动失败排障：`exit 3` / `OOMKilled` / 探针 Host 被拒的区分方式、启动期常见报错对照表、生产管理员密码规则（≥12 位且不含 `change` / `password`）、首次部署检查清单，以及 `TRUSTED_HOSTS` 与 `FRONTEND_ORIGINS` 在 403 `CSRF origin rejected` 中的区别。
 - 质量门脚本扫描 Python 文件时排除 `.venv`、`venv`、`web/dist` 等本地生成目录，避免 uv 虚拟环境里的第三方代码导致门禁失败。
+- 镜像构建把 `ARG BUILD_DATE/BUILD_VERSION/VCS_REF` 与 `LABEL` 移到依赖层之后，避免每次构建因元数据变化重建 `apt`、`uv sync` 等层（本地实测第二次构建全部命中缓存，4.7s 完成）。
 - 管理端地图预览高度可拖动调整（拖动右下角，180px 到视口 80% 之间），并按浏览器本地记住上次高度，默认桌面 300px、窄屏 240px。
 - 默认 CSP 的 `frame-src` 改为允许高德与百度地图域名（含重定向后的落地域名），原先只放行 `mapchaxun`，导致地图预览被浏览器拦截并提示「已阻止此内容」。
 - 管理端打卡点位预览不再内嵌第三方 `https://www.mapchaxun.cn/jingweidu`：改为后端按经纬度下发地图嵌入地址，移除构建期变量 `VITE_MAP_DISPLAY_URL`；预览是只读 iframe，加载失败只显示占位提示，不影响地址与坐标保存。

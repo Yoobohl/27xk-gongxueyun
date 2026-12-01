@@ -15,14 +15,6 @@ FROM ghcr.io/astral-sh/uv:0.13.10@sha256:a3ea1357342c1a4bf9a0c53a3deb1b55379aefa
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
 
-ARG BUILD_DATE=""
-ARG BUILD_VERSION=""
-ARG VCS_REF=""
-
-LABEL org.opencontainers.image.created=$BUILD_DATE \
-      org.opencontainers.image.version=$BUILD_VERSION \
-      org.opencontainers.image.revision=$VCS_REF
-
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
@@ -67,6 +59,16 @@ RUN if [ "$DOWNLOAD_MODELS" = "1" ]; then \
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser && \
     mkdir -p /app/server/images /app/server/models_onnx && \
     chown -R appuser:appuser /app
+
+# 构建元数据必须放在所有依赖层之后：这些值每次构建都会变（BUILD_VERSION 精确到秒），
+# 一旦出现在前面，后面的 apt / uv sync / COPY 层缓存会全部失效。
+ARG BUILD_DATE=""
+ARG BUILD_VERSION=""
+ARG VCS_REF=""
+
+LABEL org.opencontainers.image.created=$BUILD_DATE \
+      org.opencontainers.image.version=$BUILD_VERSION \
+      org.opencontainers.image.revision=$VCS_REF
 
 USER appuser
 
