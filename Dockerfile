@@ -46,19 +46,22 @@ RUN if [ -n "$UV_INDEX_URL" ]; then \
       uv sync --frozen --no-dev ; \
     fi
 
+# 应用文件直接以运行用户属主写入，避免后面再 chown 整棵树：
+# overlay 层会把 chown 的每个文件重写一份，代价是 150MB 级别的体积。
 # alembic.ini 必须放在 /app 根目录，供运行时 alembic upgrade head 读取
-COPY alembic.ini ./alembic.ini
-COPY server/ ./server/
-COPY --from=frontend-build /app/web/dist ./web/dist
+COPY --chown=10001:10001 alembic.ini ./alembic.ini
+COPY --chown=10001:10001 server/ ./server/
+COPY --chown=10001:10001 --from=frontend-build /app/web/dist ./web/dist
 
 ARG DOWNLOAD_MODELS=0
 RUN if [ "$DOWNLOAD_MODELS" = "1" ]; then \
       python -c "from server.util.CaptchaUtils import ensure_model_exists, MODEL_URLS; [ensure_model_exists(k,v) for k,v in MODEL_URLS.items()]" ; \
     fi
 
+# 只有运行期需要写的目录交给运行用户，其余保持 root 只读
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser && \
     mkdir -p /app/server/images /app/server/models_onnx && \
-    chown -R appuser:appuser /app
+    chown 10001:10001 /app/server/images /app/server/models_onnx
 
 # 构建元数据必须放在所有依赖层之后：这些值每次构建都会变（BUILD_VERSION 精确到秒），
 # 一旦出现在前面，后面的 apt / uv sync / COPY 层缓存会全部失效。
