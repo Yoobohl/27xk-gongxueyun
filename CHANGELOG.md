@@ -19,6 +19,7 @@
 - 清理静态检查确认的无用 Python 导入和局部变量，不改变运行行为。
 - 运行手册补充容器启动失败排障：`exit 3` / `OOMKilled` / 探针 Host 被拒的区分方式、启动期常见报错对照表、生产管理员密码规则（≥12 位且不含 `change` / `password`）、首次部署检查清单，以及 `TRUSTED_HOSTS` 与 `FRONTEND_ORIGINS` 在 403 `CSRF origin rejected` 中的区别。
 - 质量门脚本扫描 Python 文件时排除 `.venv`、`venv`、`web/dist` 等本地生成目录，避免 uv 虚拟环境里的第三方代码导致门禁失败。
+- 默认 CSP 的 `frame-src` 改为允许高德与百度地图域名（含重定向后的落地域名），原先只放行 `mapchaxun`，导致地图预览被浏览器拦截并提示「已阻止此内容」。
 - 管理端打卡点位预览不再内嵌第三方 `https://www.mapchaxun.cn/jingweidu`：改为后端按经纬度下发地图嵌入地址，移除构建期变量 `VITE_MAP_DISPLAY_URL`；预览是只读 iframe，加载失败只显示占位提示，不影响地址与坐标保存。
 - 后端静态检查统一使用 ruff：新增 `[tool.ruff]` 配置，按 isort 规则修正导入顺序并统一 `ruff format` 代码格式，CI 以 `uv run ruff check .` 和 `uv run ruff format --check .` 替代 `compileall`。
 - Python 依赖与虚拟环境统一由 uv 管理：新增 `pyproject.toml`、`uv.lock` 和 `.python-version`，移除 `server/requirements.txt`；镜像构建、CI、OpenAPI 契约脚本和文档改为 `uv sync` / `uv run`。

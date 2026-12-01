@@ -29,7 +29,10 @@ class SecurityHeadersTest(unittest.TestCase):
 
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
-        self.assertIn("frame-src 'self' https://www.mapchaxun.cn", response.headers["Content-Security-Policy"])
+        csp = response.headers["Content-Security-Policy"]
+        # 地图预览 iframe 需要放行高德与百度的页面域名（含重定向后的落地域名）
+        for origin in ("https://uri.amap.com", "https://ditu.amap.com", "https://api.map.baidu.com"):
+            self.assertIn(origin, csp)
         self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
 
     def test_hsts_can_be_enabled_for_https_deployments(self):

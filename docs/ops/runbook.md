@@ -168,6 +168,25 @@ kubectl -n <namespace> get pod <pod> -o jsonpath='{range .status.containerStatus
 
 仍在旧镜像上排障时，可临时把 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS` 设为 `false`（库已在 head 时不影响启动），恢复日志输出后再定位真实报错。
 
+### 地图预览显示「已阻止此内容」
+
+管理端「编辑用户」的地图预览是 iframe，被挡有两个独立来源：
+
+| 现象 | 原因 | 处理 |
+|------|------|------|
+| 预览空白且提示「已阻止此内容」 | 目标站点返回 `X-Frame-Options` 或 `frame-ancestors`，禁止被嵌入 | 换站点，或改用 `MAP_DISPLAY_PROVIDER=amap` / `baidu` 的官方页面 |
+| 同上，但站点本身允许嵌入 | 应用自己的 CSP `frame-src` 不含该域名 | 升级到已修复 CSP 的镜像；平台若自定义了 `CONTENT_SECURITY_POLICY`，需自行加上 `frame-src` 域名（含重定向后的落地域名） |
+
+`https://www.mapchaxun.cn/jingweidu` 已返回 `X-Frame-Options: SAMEORIGIN`，不能再作为预览页使用，旧镜像会出现该提示属于此因。
+
+核对实际下发的策略：
+
+```bash
+curl -sI https://<对外域名>/ | grep -i content-security-policy
+```
+
+`MAP_DISPLAY_PROVIDER=amap` 需要 `frame-src` 含 `https://uri.amap.com` 与 `https://ditu.amap.com`；`baidu` 需要含 `https://api.map.baidu.com` 与 `https://map.baidu.com`（重定向后的落地域名同样会被检查）。
+
 ## 批量任务卡住
 
 | 检查项 | 看什么 | 处理 |

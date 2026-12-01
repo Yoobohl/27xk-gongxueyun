@@ -28,7 +28,9 @@ DEFAULT_CSP = (
     "style-src 'self' 'unsafe-inline'; "
     "script-src 'self'; "
     "connect-src 'self'; "
-    "frame-src 'self' https://www.mapchaxun.cn; "
+    # 管理端地图预览要嵌入地图服务的官方页面；重定向后的落地域名也要列入，
+    # 否则浏览器仍按 CSP 拒绝加载，表现为「已阻止此内容」。
+    "frame-src 'self' https://uri.amap.com https://ditu.amap.com https://api.map.baidu.com https://map.baidu.com; "
     "font-src 'self' data:; "
     "base-uri 'self'; "
     "form-action 'self'; "
