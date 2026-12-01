@@ -89,6 +89,7 @@
 | 地理编码 | `GEOCODE_SEARCH_PROVIDER` | `mapchaxun` | 地址搜索 provider |
 | 地理编码 | `GEOCODE_PROVIDER` | `osm` | 逆地理 provider |
 | 地图密钥 | `BAIDU_MAP_AK` / `AMAP_KEY` | 空 | 使用百度 / 高德时配置 |
+| 地图预览 | `MAP_DISPLAY_PROVIDER` | `amap` | 管理端打卡点位预览，可选 `amap` / `baidu`，无需 key |
 | 百度坐标 | `BAIDU_MAP_COORD_TYPE` | `gcj02ll` | 百度坐标类型 |
 | 补卡节流 | `CLOCKIN_MAKEUP_BATCH_DELAY_SECONDS` | `2` | 多日期补卡间隔 |
 | 补卡节流 | `CLOCKIN_MAKEUP_RATE_LIMIT_RETRIES` | `3` | 频繁请求最大重试 |

@@ -8,7 +8,7 @@ import threading
 import time
 from collections import OrderedDict
 from typing import Any, Dict, List, Optional
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
@@ -4801,6 +4801,42 @@ def submit_daily_report_manual(
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e) or "提交日报失败")
+
+
+MAP_DISPLAY_PROVIDER_ALIASES = {"amap": "amap", "gaode": "amap", "baidu": "baidu", "bd": "baidu"}
+MAP_DISPLAY_PROVIDER_LABELS = {"amap": "高德地图", "baidu": "百度地图"}
+# 两家官方 URI 页面都无需 key，且不返回 X-Frame-Options，可直接嵌入 iframe；
+# 坐标统一按 GCJ-02 传入，避免与用户端搜索、补卡点位产生偏移。
+MAP_DISPLAY_EMBED_URLS = {
+    "amap": (
+        "https://uri.amap.com/marker?position={lon},{lat}&name={name}&coordinate=gaode&src=automoguding&callnative=0"
+    ),
+    "baidu": (
+        "https://api.map.baidu.com/marker?location={lat},{lon}&title={name}&content={name}"
+        "&coord_type=gcj02ll&output=html&src=webapp.automoguding"
+    ),
+}
+
+
+def _map_display_provider() -> str:
+    raw = (os.getenv("MAP_DISPLAY_PROVIDER") or "amap").strip().lower()
+    provider = MAP_DISPLAY_PROVIDER_ALIASES.get(raw)
+    if not provider:
+        raise HTTPException(status_code=400, detail=f"不支持的地图预览服务: {raw or '未配置'}")
+    return provider
+
+
+@router.get("/map/embed")
+def map_embed(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    name: str = Query("", max_length=60),
+    operator: dict = Depends(require_users_write),
+):
+    provider = _map_display_provider()
+    label = (name or "").strip()[:60] or f"{lat:.6f}, {lon:.6f}"
+    url = MAP_DISPLAY_EMBED_URLS[provider].format(lat=f"{lat:.6f}", lon=f"{lon:.6f}", name=quote(label, safe=""))
+    return {"provider": provider, "provider_label": MAP_DISPLAY_PROVIDER_LABELS[provider], "url": url}
 
 
 @router.get("/geocode/search")

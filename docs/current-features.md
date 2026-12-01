@@ -56,10 +56,12 @@
 | 能力 | 默认配置 | 说明 |
 |------|----------|------|
 | 地址搜索 | `GEOCODE_SEARCH_PROVIDER=mapchaxun` | 调用后端 `/geocode/search`，默认使用 `https://www.mapchaxun.cn/api/getSolidAdress` |
-| 经纬度核对页 | `VITE_MAP_DISPLAY_URL=https://www.mapchaxun.cn/jingweidu` | 管理端打卡设置内嵌展示 |
+| 地图预览 | `MAP_DISPLAY_PROVIDER=amap` | 管理端打卡设置内嵌展示，后端 `/map/embed` 按经纬度下发嵌入地址；支持 `amap` / `baidu`，均免 key |
 | 逆地理解析 | `GEOCODE_PROVIDER=osm` | 搜索服务未返回结构化地址时才需要 |
 | 百度搜索 / 逆地理 | `GEOCODE_SEARCH_PROVIDER=baidu` 或 `GEOCODE_PROVIDER=baidu` | 必须配置 `BAIDU_MAP_AK` |
 | 高德兼容 | `GEOCODE_PROVIDER=amap` | 需要 `AMAP_KEY` |
+
+地图能力只用于两件事：把地址换成经纬度（`/geocode/search`）和把经纬度换回地址（`/geocode/reverse`）。前端不加载任何地图 SDK，打卡点位由地址字符串加经纬度组成，两项都可以手工填写；地图预览是只读 iframe，加载失败不影响保存和打卡。
 
 | 百度变量 | 说明 |
 |----------|------|

@@ -1,5 +1,6 @@
 import datetime
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -876,6 +877,48 @@ class PlatformFoundationsTest(unittest.TestCase):
 
         self.assertIsNotNone(now.tzinfo)
         self.assertIsNotNone(now.utcoffset())
+
+
+class MapEmbedConfigTest(unittest.TestCase):
+    def test_default_provider_is_amap_with_gcj02_coordinates(self):
+        from server.api import map_embed
+
+        with patch.dict(os.environ, {"MAP_DISPLAY_PROVIDER": ""}, clear=False):
+            out = map_embed(lat=30.5747, lon=104.0659, name="成都", operator={})
+
+        self.assertEqual(out["provider"], "amap")
+        self.assertEqual(out["provider_label"], "高德地图")
+        self.assertIn("https://uri.amap.com/marker?", out["url"])
+        self.assertIn("position=104.065900,30.574700", out["url"])
+        self.assertIn("coordinate=gaode", out["url"])
+        self.assertIn("name=%E6%88%90%E9%83%BD", out["url"])
+
+    def test_baidu_provider_uses_lat_lon_order(self):
+        from server.api import map_embed
+
+        with patch.dict(os.environ, {"MAP_DISPLAY_PROVIDER": "baidu"}, clear=False):
+            out = map_embed(lat=30.5747, lon=104.0659, name="", operator={})
+
+        self.assertEqual(out["provider"], "baidu")
+        self.assertIn("https://api.map.baidu.com/marker?", out["url"])
+        self.assertIn("location=30.574700,104.065900", out["url"])
+        self.assertIn("coord_type=gcj02ll", out["url"])
+        self.assertIn("title=30.574700%2C%20104.065900", out["url"])
+
+    def test_provider_alias_and_unsupported_provider(self):
+        from fastapi import HTTPException
+
+        from server.api import map_embed
+
+        with patch.dict(os.environ, {"MAP_DISPLAY_PROVIDER": "gaode"}, clear=False):
+            self.assertEqual(map_embed(lat=30, lon=104, name="x", operator={})["provider"], "amap")
+        with patch.dict(os.environ, {"MAP_DISPLAY_PROVIDER": "bd"}, clear=False):
+            self.assertEqual(map_embed(lat=30, lon=104, name="x", operator={})["provider"], "baidu")
+        with patch.dict(os.environ, {"MAP_DISPLAY_PROVIDER": "tianditu"}, clear=False):
+            with self.assertRaises(HTTPException) as ctx:
+                map_embed(lat=30, lon=104, name="x", operator={})
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("tianditu", str(ctx.exception.detail))
 
 
 if __name__ == "__main__":

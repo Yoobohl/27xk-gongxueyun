@@ -51,7 +51,15 @@
           </el-form-item>
 
           <div class="map external-map">
-            <iframe :src="mapDisplayUrl" title="经纬度查询地图" loading="lazy" referrerpolicy="no-referrer"></iframe>
+            <iframe
+              v-if="mapEmbedUrl"
+              :src="mapEmbedUrl"
+              :title="mapEmbedTitle"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+              @error="onMapEmbedError"
+            ></iframe>
+            <div v-else class="map-placeholder">{{ mapEmbedHint }}</div>
           </div>
 
           <el-form-item label="上班打卡">
@@ -370,9 +378,6 @@ const passwordPlaceholder = computed(() => '请输入工学云密码')
 const pushSecretPlaceholder = computed(() => '请输入')
 const loading = ref(false)
 const activeTab = ref('basic')
-const DEFAULT_MAP_DISPLAY_URL = 'https://www.mapchaxun.cn/jingweidu'
-const mapDisplayUrl = String(import.meta.env.VITE_MAP_DISPLAY_URL || DEFAULT_MAP_DISPLAY_URL).trim() || DEFAULT_MAP_DISPLAY_URL
-const isMobile = ref(false)
 const addrFillLoading = ref(false)
 const clockInPeriodLoading = ref(false)
 const clockInMakeupLoading = ref(false)
@@ -546,6 +551,66 @@ const form = reactive({
   pushNotifications: buildDefaultPushNotifications(),
   device: "{brand: TA J20, systemVersion: 17, Platform: Android, isPhysicalDevice: true, incremental: K23V10A}"
 })
+
+const MAP_EMBED_DEBOUNCE_MS = 400
+const mapEmbedUrl = ref('')
+const mapEmbedProviderLabel = ref('')
+const mapEmbedHint = ref('填写纬度和经度后显示地图预览')
+const mapEmbedTitle = computed(() => (mapEmbedProviderLabel.value ? `${mapEmbedProviderLabel.value}预览` : '地图预览'))
+let mapEmbedAbort = null
+let mapEmbedTimer = null
+
+const clearMapEmbed = (hint) => {
+  if (mapEmbedTimer) {
+    clearTimeout(mapEmbedTimer)
+    mapEmbedTimer = null
+  }
+  if (mapEmbedAbort) {
+    mapEmbedAbort.abort()
+    mapEmbedAbort = null
+  }
+  mapEmbedUrl.value = ''
+  mapEmbedProviderLabel.value = ''
+  mapEmbedHint.value = hint
+}
+
+const syncMapEmbed = () => {
+  const lat = Number.parseFloat(form.clockIn.location.latitude)
+  const lon = Number.parseFloat(form.clockIn.location.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    clearMapEmbed('填写有效纬度和经度后显示地图预览')
+    return
+  }
+  if (mapEmbedTimer) clearTimeout(mapEmbedTimer)
+  mapEmbedTimer = setTimeout(async () => {
+    mapEmbedTimer = null
+    if (mapEmbedAbort) mapEmbedAbort.abort()
+    mapEmbedAbort = new AbortController()
+    try {
+      const res = await http.get('/map/embed', {
+        params: { lat, lon, name: String(form.clockIn.location.address || '').slice(0, 60) },
+        signal: mapEmbedAbort.signal,
+      })
+      mapEmbedProviderLabel.value = res.data?.provider_label || ''
+      mapEmbedUrl.value = res.data?.url || ''
+      mapEmbedHint.value = mapEmbedUrl.value ? '' : '地图预览不可用，地址和坐标不受影响'
+    } catch (e) {
+      if (e?.code === 'ERR_CANCELED') return
+      mapEmbedUrl.value = ''
+      mapEmbedProviderLabel.value = ''
+      mapEmbedHint.value = '地图预览加载失败，地址和坐标不受影响'
+    }
+  }, MAP_EMBED_DEBOUNCE_MS)
+}
+
+const onMapEmbedError = () => {
+  clearMapEmbed('地图预览加载失败，地址和坐标不受影响')
+}
+
+watch(
+  () => [form.clockIn.location.latitude, form.clockIn.location.longitude, form.clockIn.location.address],
+  () => syncMapEmbed(),
+)
 
 const searchQuery = computed({
   get: () => form.clockIn?.location?.address || '',
@@ -1225,6 +1290,8 @@ onUnmounted(() => {
   resetReportMakeupAllProgress()
   if (geocodeSearchAbort) geocodeSearchAbort.abort()
   if (geocodeReverseAbort) geocodeReverseAbort.abort()
+  if (mapEmbedTimer) clearTimeout(mapEmbedTimer)
+  if (mapEmbedAbort) mapEmbedAbort.abort()
 })
 </script>
 
@@ -1245,6 +1312,17 @@ onUnmounted(() => {
   height: 100%;
   border: 0;
   display: block;
+}
+.map-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--el-text-color-secondary);
+  background: var(--el-fill-color-lighter);
 }
 .place-row {
   display: flex;
