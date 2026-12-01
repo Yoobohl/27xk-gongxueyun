@@ -15,7 +15,9 @@ load_dotenv(PROJECT_ROOT / ".env", override=False, encoding="utf-8-sig")
 config = context.config
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # disable_existing_loggers=False：保留 uvicorn 等已有 logger，
+    # 否则迁移完成后应用日志被整体关闭，启动失败时不会打印 traceback。
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 database_url = os.getenv("DATABASE_URL")
 if not database_url:

@@ -38,6 +38,7 @@
 - 修复 `ALLOW_RUNTIME_SCHEMA_MIGRATIONS` 开启后只建表、不执行 Alembic 的问题；启动现在会升级并校验到 `head`，避免预授权接口因缺少 `User.created_at` 或预授权表返回 500。
 - 修复镜像内缺少 `alembic.ini` 导致运行时迁移失败的问题：`Dockerfile` 现在把根目录的 `alembic.ini` 复制到 `/app`；两套 Compose 的 `app` 服务显式开启自动迁移，`worker` 等待 `app` 健康后启动。
 - 修复旧版 FastAPI 环境重新生成 OpenAPI 快照时删除 CI 必需字段的问题；契约脚本现在拒绝非锁定版本覆盖快照。
+- 修复 Alembic 迁移完成后应用日志被整体关闭的问题：`server/migrations/env.py` 调用 `fileConfig` 时传 `disable_existing_loggers=False`，启动失败现在能正常输出 traceback 和 `Application startup failed`，不再静默以 `exit 3` 退出。
 - 修复并发首次确认同一日期时唯一约束异常导致 500；相同票据幂等返回，不同票据返回稳定业务冲突。
 - 修复并发重新授权同一日期时后提交票据静默覆盖的问题；确认现有记录前使用数据库行锁串行化状态转换。
 - 修复预授权重试再次返回 `304` 后仍创建即时验证登记的问题；现在标记「需重新授权」并停止。
