@@ -8,10 +8,24 @@ on:
       - master
     tags:
       - "v*"
+    # 纯文档 / 部署清单改动不影响镜像内容，不触发构建
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "deploy/**"
   pull_request:
     branches:
       - main
       - master
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - "deploy/**"
+
+# 同一 ref 只保留最新一次运行：连续推送时取消上一轮，避免两套流水线并行
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 env:
   GHCR_REGISTRY: ghcr.io
