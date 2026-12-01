@@ -17,9 +17,7 @@ logger = logging.getLogger(__name__)
 class ConfigManager:
     """管理配置文件的加载、验证和更新。"""
 
-    def __init__(self,
-                 path: Optional[Union[str, Path]] = None,
-                 config: Optional[Dict[str, Any]] = None):
+    def __init__(self, path: Optional[Union[str, Path]] = None, config: Optional[Dict[str, Any]] = None):
         """
         初始化ConfigManager实例。
 
@@ -40,7 +38,7 @@ class ConfigManager:
     def _apply_location_offset(self, config: Dict[str, Any]) -> None:
         """
         为经纬度添加随机偏移。
-        
+
         Args:
             config (Dict[str, Any]): 配置字典。
         """
@@ -48,7 +46,7 @@ class ConfigManager:
             # 确保 config 和 clockIn 字典存在
             config.setdefault("config", {})
             clock_in = config["config"].setdefault("clockIn", {})
-            
+
             # 检查并添加 mode 字段
             if "mode" not in clock_in:
                 clock_in["mode"] = "daily"
@@ -85,7 +83,7 @@ class ConfigManager:
                 config = json.load(jsonfile)
 
             self._apply_location_offset(config)
-            
+
             logger.info(f"配置文件已加载: {self._path}")
             return config
         except (FileNotFoundError, json.JSONDecodeError) as e:

@@ -24,7 +24,9 @@ def _int_env(name: str, default: int, *, minimum: int = 0, maximum: Optional[int
 
 
 def ai_generation_window_seconds() -> int:
-    return _int_env("AI_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_AI_RATE_LIMIT_WINDOW_SECONDS, minimum=60, maximum=31 * 24 * 3600)
+    return _int_env(
+        "AI_RATE_LIMIT_WINDOW_SECONDS", DEFAULT_AI_RATE_LIMIT_WINDOW_SECONDS, minimum=60, maximum=31 * 24 * 3600
+    )
 
 
 def ai_tenant_generation_limit() -> int:

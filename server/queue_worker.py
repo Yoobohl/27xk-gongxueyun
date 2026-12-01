@@ -26,8 +26,10 @@ logger = logging.getLogger(__name__)
 DEFAULT_RUNNING_ITEM_TIMEOUT_SECONDS = 30 * 60
 MAX_RUNNING_ITEM_TIMEOUT_SECONDS = 24 * 60 * 60
 
+
 def _now_utc() -> datetime.datetime:
     return utc_now()
+
 
 def _running_item_timeout_seconds() -> int:
     raw = os.getenv("BATCH_RUNNING_ITEM_TIMEOUT_SECONDS") or str(DEFAULT_RUNNING_ITEM_TIMEOUT_SECONDS)
@@ -39,11 +41,14 @@ def _running_item_timeout_seconds() -> int:
         return DEFAULT_RUNNING_ITEM_TIMEOUT_SECONDS
     return min(value, MAX_RUNNING_ITEM_TIMEOUT_SECONDS)
 
+
 def _worker_owner() -> str:
     return os.getenv("BATCH_WORKER_ID") or f"{socket.gethostname()}:{os.getpid()}"
 
+
 def _same_tenant(left: str | None, right: str | None) -> bool:
     return str(left or DEFAULT_TENANT_ID) == str(right or DEFAULT_TENANT_ID)
+
 
 def _tenant_is_active(session: Session, tenant_id: str | None) -> bool:
     normalized = str(tenant_id or DEFAULT_TENANT_ID).strip() or DEFAULT_TENANT_ID
@@ -52,6 +57,7 @@ def _tenant_is_active(session: Session, tenant_id: str | None) -> bool:
         return normalized == DEFAULT_TENANT_ID
     return str(tenant.status or "active").lower() == "active"
 
+
 def _calc_backoff_seconds(attempts: int) -> int:
     base = int(os.getenv("BATCH_RETRY_BASE_SECONDS") or "3")
     cap = int(os.getenv("BATCH_RETRY_MAX_SECONDS") or "60")
@@ -59,6 +65,7 @@ def _calc_backoff_seconds(attempts: int) -> int:
         return base
     seconds = base * (2 ** (attempts - 1))
     return min(cap, seconds)
+
 
 def reclaim_stale_running_items(
     *,
@@ -139,6 +146,7 @@ def reclaim_stale_running_items(
         )
     return reclaimed
 
+
 def _touch_item_lease(
     item_id: int,
     lock_token: str | None,
@@ -162,7 +170,10 @@ def _touch_item_lease(
         session.commit()
         return True
 
-def _start_item_lease_heartbeat(item_id: int, lock_token: str | None) -> tuple[threading.Event, threading.Thread | None]:
+
+def _start_item_lease_heartbeat(
+    item_id: int, lock_token: str | None
+) -> tuple[threading.Event, threading.Thread | None]:
     stop_event = threading.Event()
     if not lock_token:
         return stop_event, None
@@ -181,6 +192,7 @@ def _start_item_lease_heartbeat(item_id: int, lock_token: str | None) -> tuple[t
     thread = threading.Thread(target=_heartbeat_loop, name=f"batch-item-lease-{item_id}", daemon=True)
     thread.start()
     return stop_event, thread
+
 
 def _finalize_item(job_id: int, item_id: int, ok: bool, error: str | None, lock_token: str | None = None) -> None:
     with Session(engine) as session:
@@ -222,6 +234,7 @@ def _finalize_item(job_id: int, item_id: int, ok: bool, error: str | None, lock_
         status="success" if ok else "fail",
         error=error,
     )
+
 
 def _run_item(job_id: int, item_id: int, lock_token: str | None = None) -> None:
     with Session(engine) as session:
@@ -289,6 +302,7 @@ def _run_item(job_id: int, item_id: int, lock_token: str | None = None) -> None:
             heartbeat_stop.set()
             if heartbeat_thread:
                 heartbeat_thread.join(timeout=1)
+
 
 def _claim_items() -> None:
     global _executor
@@ -371,6 +385,7 @@ def _claim_items() -> None:
                 )
                 _executor.submit(_run_item, job.id, item_id, claim.get("lock_token"))
 
+
 def _loop() -> None:
     while not _stop_event.is_set():
         try:
@@ -378,6 +393,7 @@ def _loop() -> None:
         except Exception:
             logger.exception("queue worker claim loop failed")
         time.sleep(0.8)
+
 
 def start_queue_worker() -> None:
     global _thread
@@ -389,6 +405,7 @@ def start_queue_worker() -> None:
     with Session(engine) as session:
         session.add(AuditLog(actor="system", action="queue_worker.start", target_user_id=None, detail={}))
         session.commit()
+
 
 def stop_queue_worker() -> None:
     global _executor

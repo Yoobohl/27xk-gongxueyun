@@ -31,10 +31,9 @@ class UserBase(SQLModel):
 
     enable_clockin: bool = Field(default=True)
 
+
 class User(UserBase, table=True):
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "phone", name="uq_user_tenant_phone"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "phone", name="uq_user_tenant_phone"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -88,8 +87,10 @@ class ClockInPreauthorization(SQLModel, table=True):
     created_at: datetime.datetime = Field(default_factory=utc_now)
     updated_at: datetime.datetime = Field(default_factory=utc_now)
 
+
 class UserCreate(UserBase):
     pass
+
 
 class UserRead(UserBase):
     id: int
@@ -98,6 +99,7 @@ class UserRead(UserBase):
     last_status: Optional[str]
     logs: List[str]
     last_execution_result: List[Dict[str, Any]]
+
 
 class UserListRead(SQLModel):
     id: int
@@ -108,6 +110,7 @@ class UserListRead(SQLModel):
     last_run_time: Optional[str]
     last_status: Optional[str]
     logs: List[str] = Field(default_factory=list)
+
 
 class UserUpdate(SQLModel):
     phone: Optional[str] = None
@@ -121,6 +124,7 @@ class UserUpdate(SQLModel):
     device: Optional[str] = None
     enable_clockin: Optional[bool] = None
 
+
 class AuditLog(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -130,10 +134,9 @@ class AuditLog(SQLModel, table=True):
     target_user_id: Optional[int] = Field(default=None, index=True)
     detail: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON))
 
+
 class BatchJob(SQLModel, table=True):
-    __table_args__ = (
-        Index("ix_batchjob_status_id", "status", "id"),
-    )
+    __table_args__ = (Index("ix_batchjob_status_id", "status", "id"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -151,6 +154,7 @@ class BatchJob(SQLModel, table=True):
     last_errors: List[Dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
     cancel_requested: bool = Field(default=False, index=True)
     paused: bool = Field(default=False, index=True)
+
 
 class BatchJobItem(SQLModel, table=True):
     __table_args__ = (
@@ -175,10 +179,9 @@ class BatchJobItem(SQLModel, table=True):
     lease_until: Optional[datetime.datetime] = Field(default=None, index=True)
     heartbeat_at: Optional[datetime.datetime] = Field(default=None, index=True)
 
+
 class AdminUser(SQLModel, table=True):
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "username", name="uq_adminuser_tenant_username"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "username", name="uq_adminuser_tenant_username"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -191,10 +194,9 @@ class AdminUser(SQLModel, table=True):
     failed_login_count: int = Field(default=0, index=True)
     locked_until: Optional[datetime.datetime] = Field(default=None, index=True)
 
+
 class AppUser(SQLModel, table=True):
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "phone", name="uq_appuser_tenant_phone"),
-    )
+    __table_args__ = (UniqueConstraint("tenant_id", "phone", name="uq_appuser_tenant_phone"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -207,6 +209,7 @@ class AppUser(SQLModel, table=True):
     failed_login_count: int = Field(default=0, index=True)
     locked_until: Optional[datetime.datetime] = Field(default=None, index=True)
 
+
 class SystemSetting(SQLModel, table=True):
     key: str = Field(primary_key=True)
     tenant_id: str = Field(default=DEFAULT_TENANT_ID, index=True)
@@ -214,9 +217,7 @@ class SystemSetting(SQLModel, table=True):
 
 
 class RateLimitEvent(SQLModel, table=True):
-    __table_args__ = (
-        Index("ix_ratelimitevent_bucket_created", "bucket_key", "created_at"),
-    )
+    __table_args__ = (Index("ix_ratelimitevent_bucket_created", "bucket_key", "created_at"),)
 
     id: Optional[int] = Field(default=None, primary_key=True)
     bucket_key: str = Field(index=True)

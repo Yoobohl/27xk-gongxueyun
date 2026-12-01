@@ -42,7 +42,10 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = Mock()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
                 {"status": "success", "message": "ok"},
                 {"status": "success", "message": "ok"},
@@ -67,9 +70,16 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = Mock()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
                 {"status": "success", "message": "ok", "task_type": "补卡"},
             ]
 
@@ -101,9 +111,16 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = ProxyApiClient()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
                 {"status": "success", "message": "ok", "task_type": "补卡"},
             ]
 
@@ -136,9 +153,16 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = ProxyApiClient()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
                 {"status": "success", "message": "ok", "task_type": "补卡"},
             ]
 
@@ -161,10 +185,17 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = Mock()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
                 {"status": "success", "message": "first", "task_type": "补卡"},
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
                 {"status": "success", "message": "second", "task_type": "补卡"},
                 {"status": "success", "message": "third", "task_type": "补卡"},
             ]
@@ -190,7 +221,10 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = Mock()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
                 RuntimeError("打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229"),
                 {"status": "success", "message": "ok", "task_type": "补卡"},
@@ -216,11 +250,22 @@ class MakeupBatchDelayTest(unittest.TestCase):
         api_client = Mock()
         config = Mock()
 
-        with patch.object(task_runner, "perform_clock_in_makeup") as makeup, patch.object(task_runner.time, "sleep") as sleep:
+        with (
+            patch.object(task_runner, "perform_clock_in_makeup") as makeup,
+            patch.object(task_runner.time, "sleep") as sleep,
+        ):
             makeup.side_effect = [
                 {"status": "success", "message": "first", "task_type": "补卡"},
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
-                {"status": "fail", "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229", "task_type": "补卡"},
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
+                {
+                    "status": "fail",
+                    "message": "打卡失败: IP请求过于频繁，请稍后再试:111.23.44.229",
+                    "task_type": "补卡",
+                },
             ]
 
             result = task_runner.perform_clock_in_makeup_many(

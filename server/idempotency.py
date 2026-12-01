@@ -168,7 +168,9 @@ def finalize_idempotency_record(
         if record and isinstance(record.value, dict):
             value = record.value
             if str(value.get("fingerprint") or "") != request_hash:
-                raise HTTPException(status_code=409, detail="Idempotency key already used with different request parameters")
+                raise HTTPException(
+                    status_code=409, detail="Idempotency key already used with different request parameters"
+                )
 
         upsert_setting(
             session,

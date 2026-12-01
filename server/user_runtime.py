@@ -107,16 +107,12 @@ def normalize_push_notifications(
     incoming_server = incoming_map.get(SERVER_PUSH_TYPE, {})
     existing_server = existing_map.get(SERVER_PUSH_TYPE, {})
     send_key = str(
-        incoming_server.get("sendKey")
-        if "sendKey" in incoming_server
-        else existing_server.get("sendKey", "")
+        incoming_server.get("sendKey") if "sendKey" in incoming_server else existing_server.get("sendKey", "")
     ).strip()
     server_item = {
         "type": SERVER_PUSH_TYPE,
         "enabled": bool(
-            incoming_server["enabled"]
-            if "enabled" in incoming_server
-            else existing_server.get("enabled", False)
+            incoming_server["enabled"] if "enabled" in incoming_server else existing_server.get("enabled", False)
         ),
         "sendKey": "" if redact_secrets else send_key,
     }
@@ -126,15 +122,9 @@ def normalize_push_notifications(
     smtp_item = {
         "type": SMTP_PUSH_TYPE,
         "enabled": bool(
-            incoming_smtp["enabled"]
-            if "enabled" in incoming_smtp
-            else existing_smtp.get("enabled", False)
+            incoming_smtp["enabled"] if "enabled" in incoming_smtp else existing_smtp.get("enabled", False)
         ),
-        "to": str(
-            incoming_smtp.get("to")
-            if "to" in incoming_smtp
-            else existing_smtp.get("to", "")
-        ).strip(),
+        "to": str(incoming_smtp.get("to") if "to" in incoming_smtp else existing_smtp.get("to", "")).strip(),
     }
 
     return [server_item, smtp_item]
@@ -148,18 +138,15 @@ def normalize_smtp_settings(
 ) -> Dict[str, Any]:
     incoming = _as_dict(settings)
     current = _as_dict(existing)
-    password = str(
-        incoming.get("password")
-        if "password" in incoming
-        else current.get("password", "")
-    ).strip()
+    password = str(incoming.get("password") if "password" in incoming else current.get("password", "")).strip()
     return {
         "enabled": bool(incoming["enabled"] if "enabled" in incoming else current.get("enabled", False)),
         "host": SMTP_HOST,
         "port": SMTP_PORT,
         "username": str(incoming.get("username") if "username" in incoming else current.get("username", "")).strip(),
         "password": "" if redact_secrets else password,
-        "from": str(incoming.get("from") if "from" in incoming else current.get("from", DEFAULT_SMTP_FROM)).strip() or DEFAULT_SMTP_FROM,
+        "from": str(incoming.get("from") if "from" in incoming else current.get("from", DEFAULT_SMTP_FROM)).strip()
+        or DEFAULT_SMTP_FROM,
     }
 
 
@@ -233,7 +220,6 @@ def sync_runtime_fields_to_user(user: Any, config_data: Dict[str, Any] | None) -
         changed = True
 
     return changed
-
 
 
 def apply_execution_results_to_user(

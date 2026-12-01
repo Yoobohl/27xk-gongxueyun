@@ -86,6 +86,9 @@ jobs:
       - name: Lint backend
         run: uv run ruff check .
 
+      - name: Check backend formatting
+        run: uv run ruff format --check .
+
       - name: Run quality gate
         run: uv run python scripts/quality_gate.py
 

@@ -31,11 +31,31 @@ class TaskRunnerTaskSelectionTest(unittest.TestCase):
             patch.object(task_runner, "ApiClient") as api_client_cls,
             patch.object(task_runner, "MessagePusher") as pusher_cls,
             patch.object(task_runner, "_load_global_smtp_settings", return_value={}),
-            patch.object(task_runner, "perform_clock_in", return_value={"status": "success", "task_type": "打卡", "message": "ok"}) as clock_in,
-            patch.object(task_runner, "perform_clock_in_makeup", return_value={"status": "success", "task_type": "补卡", "message": "bad"}) as makeup,
-            patch.object(task_runner, "submit_daily_report", return_value={"status": "skip", "task_type": "日报提交", "message": "skip"}),
-            patch.object(task_runner, "submit_weekly_report", return_value={"status": "skip", "task_type": "周报提交", "message": "skip"}),
-            patch.object(task_runner, "submit_monthly_report", return_value={"status": "skip", "task_type": "月报提交", "message": "skip"}),
+            patch.object(
+                task_runner,
+                "perform_clock_in",
+                return_value={"status": "success", "task_type": "打卡", "message": "ok"},
+            ) as clock_in,
+            patch.object(
+                task_runner,
+                "perform_clock_in_makeup",
+                return_value={"status": "success", "task_type": "补卡", "message": "bad"},
+            ) as makeup,
+            patch.object(
+                task_runner,
+                "submit_daily_report",
+                return_value={"status": "skip", "task_type": "日报提交", "message": "skip"},
+            ),
+            patch.object(
+                task_runner,
+                "submit_weekly_report",
+                return_value={"status": "skip", "task_type": "周报提交", "message": "skip"},
+            ),
+            patch.object(
+                task_runner,
+                "submit_monthly_report",
+                return_value={"status": "skip", "task_type": "月报提交", "message": "skip"},
+            ),
         ):
             pusher_cls.return_value.push = Mock()
 
@@ -52,7 +72,11 @@ class TaskRunnerTaskSelectionTest(unittest.TestCase):
             patch.object(task_runner, "MessagePusher") as pusher_cls,
             patch.object(task_runner, "_load_global_smtp_settings", return_value={}),
             patch.object(task_runner, "perform_clock_in") as clock_in,
-            patch.object(task_runner, "perform_clock_in_makeup", return_value={"status": "success", "task_type": "补卡", "message": "ok"}) as makeup,
+            patch.object(
+                task_runner,
+                "perform_clock_in_makeup",
+                return_value={"status": "success", "task_type": "补卡", "message": "ok"},
+            ) as makeup,
         ):
             pusher_cls.return_value.push = Mock()
 

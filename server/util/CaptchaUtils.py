@@ -22,6 +22,7 @@ MODEL_DIR = os.getenv("MODEL_DIR", os.path.join(os.path.dirname(os.path.dirname(
 DEFAULT_MODEL_BASE_URL = "https://raw.githubusercontent.com/27xk/gongxueyun/main/server/models_onnx"
 MODEL_BASE_URL = (os.getenv("MODEL_BASE_URL") or DEFAULT_MODEL_BASE_URL).rstrip("/")
 
+
 def get_model_path(filename: str) -> str:
     return os.path.join(MODEL_DIR, filename)
 
@@ -76,6 +77,7 @@ def ensure_model_exists(filename: str, url: str):
             os.remove(path)
         raise
 
+
 MODEL_URLS = {
     "ocr.onnx": f"{MODEL_BASE_URL}/ocr.onnx",
     "yolov5n.onnx": f"{MODEL_BASE_URL}/yolov5n.onnx",
@@ -83,6 +85,7 @@ MODEL_URLS = {
 
 _ORT_SESSION_CACHE = {}
 _ORT_SESSION_LOCK = threading.Lock()
+
 
 def _get_ort_session(model_path: str, use_gpu: bool = False):
     providers = ("CUDAExecutionProvider",) if use_gpu else ("CPUExecutionProvider",)
@@ -241,7 +244,7 @@ def detect_objects(model_path: str, image_data: MatLike, use_gpu: bool = False) 
         dh, dw = (640 - img_resized.shape[0]) // 2, (640 - img_resized.shape[1]) // 2
         new_image[dh : dh + img_resized.shape[0], dw : dw + img_resized.shape[1]] = img_resized
 
-        input_img = (np.expand_dims(new_image.transpose((2, 0, 1)), axis=0).astype(np.float32) / 255.0)
+        input_img = np.expand_dims(new_image.transpose((2, 0, 1)), axis=0).astype(np.float32) / 255.0
 
         session = _get_ort_session(model_path, use_gpu=use_gpu)
         result = session.run(None, {session.get_inputs()[0].name: input_img})
@@ -257,11 +260,7 @@ def detect_objects(model_path: str, image_data: MatLike, use_gpu: bool = False) 
             for x_center, y_center, width, height, confidence, *class_scores in detections
             if confidence >= 0.5
         ]
-        scores = [
-            max(class_scores)
-            for _, _, _, _, confidence, *class_scores in detections
-            if confidence >= 0.5
-        ]
+        scores = [max(class_scores) for _, _, _, _, confidence, *class_scores in detections if confidence >= 0.5]
 
         if boxes:
             indices = cv2.dnn.NMSBoxes(boxes, scores, 0.5, 0.5)

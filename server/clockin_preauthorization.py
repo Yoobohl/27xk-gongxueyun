@@ -124,11 +124,7 @@ def build_alipay_open_urls(
         raise ValueError("支付宝安全验证链接无效")
 
     started_text = _beijing_time(started_at).strftime("%Y-%m-%d %H:%M:%S")
-    callback_text = (
-        "你已经成功了，请返回点击我已完成授权，"
-        f"本次授权账号：{account}，"
-        f"本次授权时间：{started_text}"
-    )
+    callback_text = f"你已经成功了，请返回点击我已完成授权，本次授权账号：{account}，本次授权时间：{started_text}"
     callback_url = urlunsplit(
         (
             "https",
@@ -145,9 +141,7 @@ def build_alipay_open_urls(
         if key.lower() != "thirdpartschema"
     ]
     query_pairs.append(("thirdPartSchema", callback_url))
-    direct_url = urlunsplit(
-        (parsed.scheme, parsed.netloc, parsed.path, urlencode(query_pairs), parsed.fragment)
-    )
+    direct_url = urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query_pairs), parsed.fragment))
     browser_url = urlunsplit(
         (
             "https",
@@ -217,9 +211,7 @@ def verify_registration_ticket(
         datetime.datetime.fromisoformat(str(claims.get("started_at") or ""))
     except Exception as exc:
         raise ValueError("预授权登记内容无效") from exc
-    if target_type not in VALID_TARGET_TYPES or not str(
-        claims.get("out_register_no") or ""
-    ).strip():
+    if target_type not in VALID_TARGET_TYPES or not str(claims.get("out_register_no") or "").strip():
         raise ValueError("预授权登记内容无效")
     return claims
 
@@ -324,11 +316,7 @@ def list_preauthorizations(
         user,
         today=business_today,
     )
-    scoped_rows = [
-        row
-        for row in rows
-        if (row.target_type == "MAKEUP") == (normalized_scope == "past")
-    ]
+    scoped_rows = [row for row in rows if (row.target_type == "MAKEUP") == (normalized_scope == "past")]
 
     records = session.exec(
         select(ClockInPreauthorization).where(
@@ -338,9 +326,7 @@ def list_preauthorizations(
             & (ClockInPreauthorization.target_date <= plan_end_date)
         )
     ).all()
-    record_map = {
-        (record.target_date, record.target_type): record for record in records
-    }
+    record_map = {(record.target_date, record.target_type): record for record in records}
 
     joined: list[dict[str, Any]] = []
     for row in scoped_rows:
@@ -361,8 +347,7 @@ def list_preauthorizations(
 
     summary_counts = Counter(item["status"] for item in joined)
     summary = {
-        key: int(summary_counts.get(key, 0))
-        for key in ("pending", "authorized", "consumed", "reauthorize_required")
+        key: int(summary_counts.get(key, 0)) for key in ("pending", "authorized", "consumed", "reauthorize_required")
     }
     normalized_status = str(status or "").strip().lower()
     normalized_type = str(target_type or "").strip().upper()
@@ -407,9 +392,7 @@ def complete_preauthorization(
     target_type = str(claims["target_type"])
     business_today = today or datetime.datetime.now(BEIJING_TZ).date()
     rows, _, _, _, _ = _rows_for_user(user, today=business_today)
-    if (target_date, target_type) not in {
-        (row.target_date, row.target_type) for row in rows
-    }:
+    if (target_date, target_type) not in {(row.target_date, row.target_type) for row in rows}:
         raise ValueError("目标日期或类型不在预授权列表中")
 
     out_register_no = str(claims["out_register_no"])
@@ -550,10 +533,7 @@ def mark_preauthorization_reauthorization_required(db_engine, claim_id: int) -> 
     with Session(db_engine) as session:
         session.exec(
             update(ClockInPreauthorization)
-            .where(
-                (ClockInPreauthorization.id == int(claim_id))
-                & (ClockInPreauthorization.status == "consumed")
-            )
+            .where((ClockInPreauthorization.id == int(claim_id)) & (ClockInPreauthorization.status == "consumed"))
             .values(status="reauthorize_required", updated_at=utc_now())
         )
         session.commit()

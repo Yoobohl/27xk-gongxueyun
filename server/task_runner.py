@@ -76,7 +76,9 @@ def _clockin_makeup_rate_limit_retry_seconds() -> float:
 
 
 def _clockin_makeup_rate_limit_cooldown_seconds() -> float:
-    raw = os.getenv("CLOCKIN_MAKEUP_RATE_LIMIT_COOLDOWN_SECONDS", str(DEFAULT_CLOCKIN_MAKEUP_RATE_LIMIT_COOLDOWN_SECONDS))
+    raw = os.getenv(
+        "CLOCKIN_MAKEUP_RATE_LIMIT_COOLDOWN_SECONDS", str(DEFAULT_CLOCKIN_MAKEUP_RATE_LIMIT_COOLDOWN_SECONDS)
+    )
     try:
         value = float(str(raw).strip())
     except (TypeError, ValueError):
@@ -211,7 +213,7 @@ def _perform_clock_in_makeup_with_rate_limit_retry(
         rate_limited = True
         if _rotate_clockin_proxy(api_client, "补卡触发请求过于频繁"):
             proxy_rotations += 1
-        wait_seconds = min(retry_seconds * (2 ** retries_used), MAX_CLOCKIN_MAKEUP_RATE_LIMIT_RETRY_SECONDS)
+        wait_seconds = min(retry_seconds * (2**retries_used), MAX_CLOCKIN_MAKEUP_RATE_LIMIT_RETRY_SECONDS)
         logger.warning("补卡触发频繁请求限制，等待 %.1f 秒后重试 %s", wait_seconds, target_date)
         time.sleep(wait_seconds)
         retry_wait_total_seconds += wait_seconds
@@ -274,7 +276,10 @@ def _same_report_period(report: Dict[str, Any], report_type: str, current_time: 
 def _tenant_id_from_config(config_data: Dict[str, Any] | None) -> str:
     if not isinstance(config_data, dict):
         return DEFAULT_TENANT_ID
-    return str(config_data.get("tenant_id") or config_data.get("tenantId") or DEFAULT_TENANT_ID).strip() or DEFAULT_TENANT_ID
+    return (
+        str(config_data.get("tenant_id") or config_data.get("tenantId") or DEFAULT_TENANT_ID).strip()
+        or DEFAULT_TENANT_ID
+    )
 
 
 def _load_global_smtp_settings(tenant_id: str = DEFAULT_TENANT_ID) -> Dict[str, Any]:
@@ -393,7 +398,7 @@ def perform_clock_in(
         img_count = config.get_value("config.clockIn.imageCount")
         if not isinstance(img_count, int) or img_count < 0:
             img_count = 1
-            
+
         attachments = upload_img(
             api_client.get_upload_token(),
             config.get_value("userInfo.orgJson.snowFlakeId"),
@@ -417,23 +422,12 @@ def perform_clock_in(
         if out_register_no:
             checkin_info["outRegisterNo"] = out_register_no
 
-        submit = (
-            api_client.submit_clock_in_replace
-            if replace
-            else api_client.submit_clock_in
-        )
+        submit = api_client.submit_clock_in_replace if replace else api_client.submit_clock_in
         claimed_preauthorization = False
         submit_result = submit(checkin_info)
-        if (
-            isinstance(submit_result, dict)
-            and submit_result.get("status") == "verification_required"
-        ):
+        if isinstance(submit_result, dict) and submit_result.get("status") == "verification_required":
             claim = None
-            if (
-                not out_register_no
-                and preauthorization_hooks is not None
-                and checkin_type in ("START", "END")
-            ):
+            if not out_register_no and preauthorization_hooks is not None and checkin_type in ("START", "END"):
                 claim = preauthorization_hooks.claim(
                     target_date=current_time.date(),
                     target_type="MAKEUP" if replace else checkin_type,
@@ -444,18 +438,12 @@ def perform_clock_in(
                 retry_info = dict(checkin_info)
                 retry_info["outRegisterNo"] = claim.out_register_no
                 submit_result = submit(retry_info)
-                if not (
-                    isinstance(submit_result, dict)
-                    and submit_result.get("status") == "verification_required"
-                ):
+                if not (isinstance(submit_result, dict) and submit_result.get("status") == "verification_required"):
                     submit_result = {"status": "success"}
                 else:
                     preauthorization_hooks.require_reauthorization(claim.id)
 
-        if (
-            isinstance(submit_result, dict)
-            and submit_result.get("status") == "verification_required"
-        ):
+        if isinstance(submit_result, dict) and submit_result.get("status") == "verification_required":
             details = {"target_type": checkin_type}
             message = "补卡触发支付宝安全验证，本次补卡未完成"
             if claimed_preauthorization:
@@ -525,7 +513,9 @@ def perform_clock_in_makeup(
 
     month_start, month_end = _month_bounds(datetime.combine(day, datetime_time()))
     records = api_client.get_checkin_records(month_start, month_end)
-    existing_types = {item["type"] for item in normalize_clockin_records(records) if item["date"] == day.strftime("%Y-%m-%d")}
+    existing_types = {
+        item["type"] for item in normalize_clockin_records(records) if item["date"] == day.strftime("%Y-%m-%d")
+    }
     missing_types = [item for item in ("START", "END") if item not in existing_types]
     target_types = [selected_type] if selected_type else missing_types
     target_types = [item for item in target_types if item in missing_types]
@@ -614,8 +604,14 @@ def perform_clock_in_makeup_many(
         return {"status": "fail", "message": "请选择有效的补卡日期", "task_type": "补卡"}
 
     delay = _clockin_makeup_batch_delay_seconds() if delay_seconds is None else max(float(delay_seconds), 0.0)
-    retry_count = _clockin_makeup_rate_limit_retries() if rate_limit_retries is None else max(int(rate_limit_retries), 0)
-    retry_seconds = _clockin_makeup_rate_limit_retry_seconds() if rate_limit_retry_seconds is None else max(float(rate_limit_retry_seconds), 0.0)
+    retry_count = (
+        _clockin_makeup_rate_limit_retries() if rate_limit_retries is None else max(int(rate_limit_retries), 0)
+    )
+    retry_seconds = (
+        _clockin_makeup_rate_limit_retry_seconds()
+        if rate_limit_retry_seconds is None
+        else max(float(rate_limit_retry_seconds), 0.0)
+    )
     cooldown_seconds = (
         _clockin_makeup_rate_limit_cooldown_seconds()
         if rate_limit_cooldown_seconds is None
@@ -785,11 +781,7 @@ def _submit_report_common(
             raise_http_exception=False,
         )
         content = generate_article(
-            config,
-            title,
-            job_info,
-            config.get_value(paper_num_key),
-            (submitted_reports or [])[:4]
+            config, title, job_info, config.get_value(paper_num_key), (submitted_reports or [])[:4]
         )
 
         # 上传图片
@@ -1001,7 +993,7 @@ def run_task_by_config(
     """根据配置字典执行任务"""
     config_data = _apply_global_ai_settings(config_data)
     config = ConfigManager(config=config_data)
-    
+
     # 设置日志上下文
     try:
         nickname = desensitize_name(config.get_value("userInfo.nikeName")) or "?"
@@ -1032,9 +1024,7 @@ def run_task_by_config(
             api_client.fetch_internship_plan()
             logger.info("已获取实习计划信息")
 
-        logger.info(
-            f"开始执行：{desensitize_name(config.get_value('userInfo.nikeName'))}"
-        )
+        logger.info(f"开始执行：{desensitize_name(config.get_value('userInfo.nikeName'))}")
 
         default_tasks = [
             (
@@ -1046,9 +1036,22 @@ def run_task_by_config(
                     preauthorization_hooks=preauthorization_hooks,
                 ),
             ),
-            ("daily_report", lambda: submit_daily_report(api_client, config, force_report=force_report, target_period=target_period)),
-            ("weekly_report", lambda: submit_weekly_report(config, api_client, force_report=force_report, target_period=target_period)),
-            ("monthly_report", lambda: submit_monthly_report(config, api_client, force_report=force_report, target_period=target_period)),
+            (
+                "daily_report",
+                lambda: submit_daily_report(api_client, config, force_report=force_report, target_period=target_period),
+            ),
+            (
+                "weekly_report",
+                lambda: submit_weekly_report(
+                    config, api_client, force_report=force_report, target_period=target_period
+                ),
+            ),
+            (
+                "monthly_report",
+                lambda: submit_monthly_report(
+                    config, api_client, force_report=force_report, target_period=target_period
+                ),
+            ),
         ]
 
         def run_clock_in_makeup():
@@ -1076,7 +1079,7 @@ def run_task_by_config(
                         continue
                 elif specific_task_type != t_type:
                     continue
-            
+
             result = t_func()
             results.append(result)
             if specific_task_type != "clock_in_makeup" and _is_clockin_rate_limited(result):
@@ -1086,9 +1089,7 @@ def run_task_by_config(
     except Exception as e:
         error_message = f"执行任务时发生严重错误: {str(e)}"
         logger.error(error_message)
-        results.append(
-            {"status": "fail", "message": error_message, "task_type": "系统错误"}
-        )
+        results.append({"status": "fail", "message": error_message, "task_type": "系统错误"})
     finally:
         if pusher:
             try:
@@ -1096,9 +1097,7 @@ def run_task_by_config(
             except Exception as e:
                 logger.error(f"消息推送失败: {e}")
 
-        logger.info(
-            f"执行结束：{desensitize_name(config.get_value('userInfo.nikeName'))}"
-        )
+        logger.info(f"执行结束：{desensitize_name(config.get_value('userInfo.nikeName'))}")
         _log_ctx.tag = "-"
-        
+
     return results

@@ -124,7 +124,9 @@ class QueueWorkerLeaseTest(unittest.TestCase):
             session.add(user)
             session.commit()
             session.refresh(user)
-            job = BatchJob(tenant_id="acme", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id])
+            job = BatchJob(
+                tenant_id="acme", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id]
+            )
             session.add(job)
             session.commit()
             session.refresh(job)
@@ -161,7 +163,9 @@ class QueueWorkerLeaseTest(unittest.TestCase):
             session.add(user)
             session.commit()
             session.refresh(user)
-            job = BatchJob(tenant_id="default", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id])
+            job = BatchJob(
+                tenant_id="default", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id]
+            )
             session.add(job)
             session.commit()
             session.refresh(job)
@@ -199,7 +203,9 @@ class QueueWorkerLeaseTest(unittest.TestCase):
             session.add(user)
             session.commit()
             session.refresh(user)
-            job = BatchJob(tenant_id="acme", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id])
+            job = BatchJob(
+                tenant_id="acme", created_by="operator", status="running", total=1, concurrency=1, user_ids=[user.id]
+            )
             session.add(job)
             session.commit()
             session.refresh(job)

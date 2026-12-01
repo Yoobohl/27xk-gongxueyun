@@ -9,6 +9,7 @@ from server.security import require_safe_admin_credentials
 
 def ensure_seed_admin_users() -> None:
     from server.database import engine
+
     app_env = (os.getenv("APP_ENV") or os.getenv("ENV") or "").strip().lower()
 
     admin_user = (os.getenv("ADMIN_USERNAME") or "admin").strip()
@@ -40,6 +41,13 @@ def ensure_seed_admin_users() -> None:
                         enabled=True,
                     )
                 )
-            session.add(AuditLog(actor="system", action="admin_user.seed", target_user_id=None, detail={"username": admin_user, "role": "admin"}))
+            session.add(
+                AuditLog(
+                    actor="system",
+                    action="admin_user.seed",
+                    target_user_id=None,
+                    detail={"username": admin_user, "role": "admin"},
+                )
+            )
 
         session.commit()

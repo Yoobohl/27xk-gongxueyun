@@ -79,7 +79,9 @@ class ReportMakeupAllTest(unittest.TestCase):
                         return_value={"options": [{"value": "2026-05-22"}]},
                     ) as missing,
                     patch.object(api, "_generate_report_content_for_user") as generate,
-                    patch.object(api, "_build_report_info", return_value={"title": "report", "reportTime": "2026-05-22 12:00:00"}),
+                    patch.object(
+                        api, "_build_report_info", return_value={"title": "report", "reportTime": "2026-05-22 12:00:00"}
+                    ),
                     patch.object(api, "apply_execution_results_to_user"),
                     patch.object(api.time, "sleep"),
                     patch.dict(os.environ, {"REPORT_MAKEUP_BATCH_DELAY_SECONDS": "0"}),

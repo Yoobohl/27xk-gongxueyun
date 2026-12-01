@@ -49,8 +49,7 @@ def _existing_indexes(table_name: str) -> set[str]:
     indexes_by_table = _SCHEMA_CACHE["indexes"]
     if table_name not in indexes_by_table:
         indexes_by_table[table_name] = {
-            str(item.get("name") or "")
-            for item in sa.inspect(op.get_bind()).get_indexes(table_name)
+            str(item.get("name") or "") for item in sa.inspect(op.get_bind()).get_indexes(table_name)
         }
     return set(indexes_by_table[table_name])
 
@@ -61,8 +60,7 @@ def _existing_unique_constraints(table_name: str) -> set[str]:
     unique_constraints_by_table = _SCHEMA_CACHE["unique_constraints"]
     if table_name not in unique_constraints_by_table:
         unique_constraints_by_table[table_name] = {
-            str(item.get("name") or "")
-            for item in sa.inspect(op.get_bind()).get_unique_constraints(table_name)
+            str(item.get("name") or "") for item in sa.inspect(op.get_bind()).get_unique_constraints(table_name)
         }
     return set(unique_constraints_by_table[table_name])
 
@@ -73,8 +71,7 @@ def _existing_columns(table_name: str) -> set[str]:
     columns_by_table = _SCHEMA_CACHE["columns"]
     if table_name not in columns_by_table:
         columns_by_table[table_name] = {
-            str(item.get("name") or "")
-            for item in sa.inspect(op.get_bind()).get_columns(table_name)
+            str(item.get("name") or "") for item in sa.inspect(op.get_bind()).get_columns(table_name)
         }
     return set(columns_by_table[table_name])
 
@@ -133,7 +130,9 @@ def _create_unique_if_missing(name: str, table_name: str, columns: list[str]) ->
 
 
 def _ensure_existing_table_columns() -> None:
-    _add_column_if_missing("user", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "user", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("user", sa.Column("remark", sa.String(length=255), nullable=True))
     _add_column_if_missing("user", sa.Column("app_password_hash", sa.Text(), nullable=True))
     _add_column_if_missing("user", sa.Column("app_enabled", sa.Boolean(), nullable=True))
@@ -153,11 +152,17 @@ def _ensure_existing_table_columns() -> None:
     _add_column_if_missing("user", sa.Column("deleted_by", sa.String(length=255), nullable=True))
     _add_column_if_missing("user", sa.Column("delete_reason", sa.Text(), nullable=True))
 
-    _add_column_if_missing("auditlog", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
-    _add_column_if_missing("batchjob", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "auditlog", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
+    _add_column_if_missing(
+        "batchjob", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("batchjob", sa.Column("cancel_requested", sa.Boolean(), nullable=True))
     _add_column_if_missing("batchjob", sa.Column("paused", sa.Boolean(), nullable=True))
-    _add_column_if_missing("batchjobitem", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "batchjobitem", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("batchjobitem", sa.Column("attempts", sa.Integer(), nullable=True))
     _add_column_if_missing("batchjobitem", sa.Column("max_attempts", sa.Integer(), nullable=True))
     _add_column_if_missing("batchjobitem", sa.Column("next_run_at", sa.DateTime(), nullable=True))
@@ -165,22 +170,38 @@ def _ensure_existing_table_columns() -> None:
     _add_column_if_missing("batchjobitem", sa.Column("lock_token", sa.String(length=255), nullable=True))
     _add_column_if_missing("batchjobitem", sa.Column("lease_until", sa.DateTime(), nullable=True))
     _add_column_if_missing("batchjobitem", sa.Column("heartbeat_at", sa.DateTime(), nullable=True))
-    _add_column_if_missing("adminuser", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "adminuser", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("adminuser", sa.Column("token_version", sa.Integer(), nullable=False, server_default="0"))
-    _add_column_if_missing("adminuser", sa.Column("failed_login_count", sa.Integer(), nullable=False, server_default="0"))
+    _add_column_if_missing(
+        "adminuser", sa.Column("failed_login_count", sa.Integer(), nullable=False, server_default="0")
+    )
     _add_column_if_missing("adminuser", sa.Column("locked_until", sa.DateTime(), nullable=True))
-    _add_column_if_missing("adminuser", sa.Column("mfa_enabled", sa.Boolean(), nullable=False, server_default=sa.false()))
+    _add_column_if_missing(
+        "adminuser", sa.Column("mfa_enabled", sa.Boolean(), nullable=False, server_default=sa.false())
+    )
     _add_column_if_missing("adminuser", sa.Column("mfa_totp_secret", sa.Text(), nullable=True))
     _add_column_if_missing("adminuser", sa.Column("mfa_confirmed_at", sa.DateTime(), nullable=True))
-    _add_column_if_missing("appuser", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "appuser", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("appuser", sa.Column("token_version", sa.Integer(), nullable=False, server_default="0"))
     _add_column_if_missing("appuser", sa.Column("failed_login_count", sa.Integer(), nullable=False, server_default="0"))
     _add_column_if_missing("appuser", sa.Column("locked_until", sa.DateTime(), nullable=True))
-    _add_column_if_missing("systemsetting", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
-    _add_column_if_missing("taskexecutionlock", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
-    _add_column_if_missing("taskexecutionevent", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "systemsetting", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
+    _add_column_if_missing(
+        "taskexecutionlock", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
+    _add_column_if_missing(
+        "taskexecutionevent", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("taskexecutionevent", sa.Column("request_id", sa.String(length=128), nullable=True))
-    _add_column_if_missing("httprequestmetric", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default"))
+    _add_column_if_missing(
+        "httprequestmetric", sa.Column("tenant_id", sa.String(length=255), nullable=False, server_default="default")
+    )
     _add_column_if_missing("httprequestmetric", sa.Column("request_id", sa.String(length=128), nullable=True))
 
 
@@ -431,7 +452,9 @@ def upgrade() -> None:
     _create_index_if_missing("ix_batchjob_status_id", "batchjob", ["status", "id"])
     _create_index_if_missing("ix_batchjobitem_tenant_id", "batchjobitem", ["tenant_id"])
     _create_index_if_missing("ix_batchjobitem_job_status_id", "batchjobitem", ["job_id", "status", "id"])
-    _create_index_if_missing("ix_batchjobitem_job_status_next_run_id", "batchjobitem", ["job_id", "status", "next_run_at", "id"])
+    _create_index_if_missing(
+        "ix_batchjobitem_job_status_next_run_id", "batchjobitem", ["job_id", "status", "next_run_at", "id"]
+    )
     _create_index_if_missing("ix_batchjobitem_locked_by", "batchjobitem", ["locked_by"])
     _create_index_if_missing("ix_batchjobitem_lock_token", "batchjobitem", ["lock_token"])
     _create_index_if_missing("ix_batchjobitem_lease_until", "batchjobitem", ["lease_until"])
@@ -456,7 +479,9 @@ def upgrade() -> None:
     _create_index_if_missing("ix_taskexecutionevent_source_created", "taskexecutionevent", ["source", "created_at"])
     _create_index_if_missing("ix_taskexecutionevent_status_created", "taskexecutionevent", ["status", "created_at"])
     _create_index_if_missing("ix_taskexecutionevent_user_created", "taskexecutionevent", ["user_id", "created_at"])
-    _create_index_if_missing("ix_taskexecutionevent_request_created", "taskexecutionevent", ["request_id", "created_at"])
+    _create_index_if_missing(
+        "ix_taskexecutionevent_request_created", "taskexecutionevent", ["request_id", "created_at"]
+    )
     _create_index_if_missing("ix_httprequestmetric_tenant_id", "httprequestmetric", ["tenant_id"])
     _create_index_if_missing("ix_httprequestmetric_status_created", "httprequestmetric", ["status_code", "created_at"])
     _create_index_if_missing("ix_httprequestmetric_path_created", "httprequestmetric", ["path", "created_at"])

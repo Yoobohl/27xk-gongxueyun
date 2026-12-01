@@ -33,7 +33,9 @@ class FakeRequest:
             self.headers["authorization"] = authorization
         if csrf_header:
             self.headers["x-csrf-token"] = csrf_header
-        self.cookies = cookies if cookies is not None else {"admin_auth_token": "cookie-token", "csrf_token": "csrf-token"}
+        self.cookies = (
+            cookies if cookies is not None else {"admin_auth_token": "cookie-token", "csrf_token": "csrf-token"}
+        )
 
 
 class CookieCsrfGuardTest(unittest.TestCase):

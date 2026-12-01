@@ -95,11 +95,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         with legacy_engine.begin() as conn:
             conn.exec_driver_sql("CREATE TABLE batchjob (id INTEGER PRIMARY KEY, status TEXT)")
             conn.exec_driver_sql(
-                "CREATE TABLE batchjobitem ("
-                "id INTEGER PRIMARY KEY, "
-                "job_id INTEGER NOT NULL, "
-                "status TEXT NOT NULL"
-                ")"
+                "CREATE TABLE batchjobitem (id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL, status TEXT NOT NULL)"
             )
 
         ensure_batch_job_runtime_columns(legacy_engine)
@@ -153,11 +149,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         legacy_engine = create_engine("sqlite://")
         with legacy_engine.begin() as conn:
             conn.exec_driver_sql(
-                "CREATE TABLE batchjobitem ("
-                "id INTEGER PRIMARY KEY, "
-                "job_id INTEGER NOT NULL, "
-                "status TEXT NOT NULL"
-                ")"
+                "CREATE TABLE batchjobitem (id INTEGER PRIMARY KEY, job_id INTEGER NOT NULL, status TEXT NOT NULL)"
             )
 
         ensure_runtime_indexes(legacy_engine)
@@ -172,7 +164,9 @@ class PlatformFoundationsTest(unittest.TestCase):
         with patch.dict("os.environ", {"APP_ENV": "production"}, clear=False):
             self.assertFalse(should_run_runtime_schema_migrations())
 
-        with patch.dict("os.environ", {"APP_ENV": "production", "ALLOW_RUNTIME_SCHEMA_MIGRATIONS": "true"}, clear=False):
+        with patch.dict(
+            "os.environ", {"APP_ENV": "production", "ALLOW_RUNTIME_SCHEMA_MIGRATIONS": "true"}, clear=False
+        ):
             self.assertTrue(should_run_runtime_schema_migrations())
 
         with patch.dict("os.environ", {"APP_ENV": "development"}, clear=False):
@@ -204,12 +198,14 @@ class PlatformFoundationsTest(unittest.TestCase):
     def test_startup_checks_schema_when_runtime_migrations_are_disabled(self):
         from server import main
 
-        with patch("server.main.should_run_runtime_schema_migrations", return_value=False), \
-            patch("server.main.upgrade_database_schema_to_head") as upgrade_schema, \
-            patch("server.main.require_database_schema_current") as require_current, \
-            patch("server.main.ensure_seed_admin_users"), \
-            patch("server.main._should_auto_download_captcha_models", return_value=False), \
-            patch("server.main.should_start_background_services", return_value=False):
+        with (
+            patch("server.main.should_run_runtime_schema_migrations", return_value=False),
+            patch("server.main.upgrade_database_schema_to_head") as upgrade_schema,
+            patch("server.main.require_database_schema_current") as require_current,
+            patch("server.main.ensure_seed_admin_users"),
+            patch("server.main._should_auto_download_captcha_models", return_value=False),
+            patch("server.main.should_start_background_services", return_value=False),
+        ):
             main.on_startup()
 
         upgrade_schema.assert_not_called()
@@ -302,7 +298,11 @@ class PlatformFoundationsTest(unittest.TestCase):
             clear=False,
         ):
             with Session(self.engine) as session:
-                session.add(AdminUser(tenant_id="default", username="operator", password_hash="hash", role="operator", enabled=True))
+                session.add(
+                    AdminUser(
+                        tenant_id="default", username="operator", password_hash="hash", role="operator", enabled=True
+                    )
+                )
                 session.commit()
 
             with patch("server.database.engine", self.engine):
@@ -411,9 +411,7 @@ class PlatformFoundationsTest(unittest.TestCase):
                 restored_user = session.exec(select(User).where(User.phone == "13800000000")).one()
                 self.assertEqual(restored_user.remark, "backup")
                 restored_preauthorization = session.exec(
-                    select(ClockInPreauthorization).where(
-                        ClockInPreauthorization.user_id == restored_user.id
-                    )
+                    select(ClockInPreauthorization).where(ClockInPreauthorization.user_id == restored_user.id)
                 ).one()
                 self.assertEqual(restored_preauthorization.out_register_no, "register-backup-1")
                 self.assertEqual(restored_preauthorization.target_date, datetime.date(2026, 7, 16))
@@ -708,6 +706,7 @@ class PlatformFoundationsTest(unittest.TestCase):
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
 
         self.assertIn("uv run ruff check .", workflow)
+        self.assertIn("uv run ruff format --check .", workflow)
         self.assertNotIn("compileall", workflow)
         self.assertIn("[tool.ruff]", pyproject)
         self.assertIn('select = ["E4", "E7", "E9", "F", "I"]', pyproject)
@@ -792,7 +791,9 @@ class PlatformFoundationsTest(unittest.TestCase):
         from server.models import AdminUser
 
         with Session(self.engine) as session:
-            session.add(AdminUser(username="operator", password_hash=hash_password("Op3rator-Secure-Key"), role="operator"))
+            session.add(
+                AdminUser(username="operator", password_hash=hash_password("Op3rator-Secure-Key"), role="operator")
+            )
             session.commit()
 
             with self.assertRaises(Exception):

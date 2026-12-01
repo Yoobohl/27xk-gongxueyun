@@ -91,12 +91,15 @@ def _parsed_role_permissions_override(raw: str | None) -> dict[str, set[str]]:
 def _role_permissions_override() -> dict[str, set[str]]:
     return _parsed_role_permissions_override(os.getenv("ROLE_PERMISSIONS_JSON"))
 
+
 def _b64url_encode(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).decode("utf-8").rstrip("=")
+
 
 def _b64url_decode(s: str) -> bytes:
     pad = "=" * (-len(s) % 4)
     return base64.urlsafe_b64decode((s + pad).encode("utf-8"))
+
 
 def _secret() -> bytes:
     global _SECRET_CACHE
@@ -116,11 +119,13 @@ def _secret() -> bytes:
     _SECRET_CACHE = secrets.token_bytes(32)
     return _SECRET_CACHE
 
+
 def hash_password(password: str) -> str:
     pw = (password or "").encode("utf-8")
     salt = secrets.token_bytes(16)
     dk = hashlib.pbkdf2_hmac("sha256", pw, salt, 200_000)
     return f"pbkdf2_sha256$200000${_b64url_encode(salt)}${_b64url_encode(dk)}"
+
 
 def verify_password(password: str, password_hash: str) -> bool:
     try:
@@ -135,6 +140,7 @@ def verify_password(password: str, password_hash: str) -> bool:
         return hmac.compare_digest(got, expected)
     except Exception:
         return False
+
 
 def issue_token(
     subject: str,
@@ -159,6 +165,7 @@ def issue_token(
     sig = hmac.new(_secret(), payload_b64.encode("utf-8"), hashlib.sha256).digest()
     sig_b64 = _b64url_encode(sig)
     return f"{payload_b64}.{sig_b64}"
+
 
 def verify_token(token: str) -> dict:
     try:
@@ -240,6 +247,7 @@ def validate_token_subject(payload: dict, db_engine=None) -> dict:
             raise HTTPException(status_code=401, detail="未登录或登录已过期")
         return payload
 
+
 def revoke_token_subject(payload: dict | None, *, session=None, db_engine=None) -> bool:
     if not payload:
         return False
@@ -289,6 +297,7 @@ def revoke_token_subject(payload: dict | None, *, session=None, db_engine=None) 
         if ok:
             active_session.commit()
         return ok
+
 
 def require_roles(payload: dict, roles: list[str]) -> dict:
     if payload.get("role") not in roles:
@@ -355,8 +364,10 @@ def require_permission(permission: str):
 
     return _dependency
 
+
 def _cookie_name_for_role(role: str) -> str:
     return "app_auth_token" if role == "user" else "admin_auth_token"
+
 
 def set_auth_cookie(response, token: str, role: str) -> None:
     secure = env_flag_default("AUTH_COOKIE_SECURE", is_production())
@@ -379,8 +390,10 @@ def set_auth_cookie(response, token: str, role: str) -> None:
         path="/",
     )
 
+
 def clear_auth_cookie(response, role: str) -> None:
     response.delete_cookie(key=_cookie_name_for_role(role), path="/")
+
 
 def _extract_auth_token(credentials: HTTPAuthorizationCredentials = None, request: Request = None) -> str:
     token = credentials.credentials if credentials and credentials.credentials else ""
@@ -392,6 +405,7 @@ def _extract_auth_token(credentials: HTTPAuthorizationCredentials = None, reques
             token = request.cookies.get("admin_auth_token") or request.cookies.get("app_auth_token") or ""
     return token
 
+
 def get_auth_payload(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
     request: Request = None,
@@ -400,6 +414,7 @@ def get_auth_payload(
     if not token:
         raise HTTPException(status_code=401, detail="未登录或登录已过期")
     return validate_token_subject(verify_token(token))
+
 
 def get_optional_auth_payload(
     credentials: HTTPAuthorizationCredentials = Depends(_bearer),
@@ -413,17 +428,22 @@ def get_optional_auth_payload(
     except HTTPException:
         return None
 
+
 def get_admin(payload: dict = Depends(get_auth_payload)) -> dict:
     return require_roles(payload, ["admin"])
+
 
 def get_operator(payload: dict = Depends(get_auth_payload)) -> dict:
     return require_roles(payload, ["admin", "operator"])
 
+
 def get_viewer(payload: dict = Depends(get_auth_payload)) -> dict:
     return require_roles(payload, ["admin", "operator", "viewer"])
 
+
 def get_user(payload: dict = Depends(get_auth_payload)) -> dict:
     return require_roles(payload, ["user"])
+
 
 def get_client_ip(request: Request) -> str:
     return client_ip_from_request(request)

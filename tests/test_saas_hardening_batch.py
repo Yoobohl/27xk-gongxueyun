@@ -75,7 +75,9 @@ class SaasHardeningBatchTest(unittest.TestCase):
 
         with Session(self.engine) as session:
             session.add(Tenant(id="acme", name="Acme", status="disabled"))
-            session.add(AdminUser(tenant_id="acme", username="admin", password_hash="hash", role="admin", token_version=0))
+            session.add(
+                AdminUser(tenant_id="acme", username="admin", password_hash="hash", role="admin", token_version=0)
+            )
             session.commit()
 
         payload = {"sub": "admin", "role": "admin", "tenant_id": "acme", "ver": 0}

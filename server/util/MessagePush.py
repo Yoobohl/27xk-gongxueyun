@@ -138,9 +138,9 @@ class MessagePusher:
             task_type = result.get("task_type", "未知任务")
             status = result.get("status", "unknown")
             html.append('<div class="card">')
-            html.append(f'<h3>{cls.STATUS_EMOJIS.get(status, cls.STATUS_EMOJIS["unknown"])} {task_type}</h3>')
-            html.append(f'<p><strong>状态：</strong>{status}</p>')
-            html.append(f'<p><strong>结果：</strong>{result.get("message", "无消息")}</p>')
+            html.append(f"<h3>{cls.STATUS_EMOJIS.get(status, cls.STATUS_EMOJIS['unknown'])} {task_type}</h3>")
+            html.append(f"<p><strong>状态：</strong>{status}</p>")
+            html.append(f"<p><strong>结果：</strong>{result.get('message', '无消息')}</p>")
             details = result.get("details")
             if isinstance(details, dict) and details:
                 html.append("<ul>")

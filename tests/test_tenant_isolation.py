@@ -16,7 +16,9 @@ class TenantIsolationTest(unittest.TestCase):
         from server.api import _get_authed_app_user
 
         with Session(self.engine) as session:
-            default_app = AppUser(tenant_id="default", phone="13800000000", password_hash="hash", enabled=True, bound_user_id=1)
+            default_app = AppUser(
+                tenant_id="default", phone="13800000000", password_hash="hash", enabled=True, bound_user_id=1
+            )
             acme_user = User(
                 tenant_id="acme",
                 phone="13800000000",
@@ -30,7 +32,9 @@ class TenantIsolationTest(unittest.TestCase):
             session.refresh(acme_user)
             acme_user_id = acme_user.id
 
-            result = _get_authed_app_user(session=session, payload={"sub": f"user:{acme_user_id}", "role": "user", "tenant_id": "acme"})
+            result = _get_authed_app_user(
+                session=session, payload={"sub": f"user:{acme_user_id}", "role": "user", "tenant_id": "acme"}
+            )
 
         self.assertEqual(result.tenant_id, "acme")
         self.assertEqual(result.bound_user_id, acme_user_id)
@@ -145,7 +149,9 @@ class TenantIsolationTest(unittest.TestCase):
         from server import api
 
         with Session(self.engine) as session:
-            default_admin = AdminUser(tenant_id="default", username="root", password_hash="hash", role="admin", enabled=True)
+            default_admin = AdminUser(
+                tenant_id="default", username="root", password_hash="hash", role="admin", enabled=True
+            )
             acme_admin = AdminUser(tenant_id="acme", username="root", password_hash="hash", role="admin", enabled=True)
             session.add(default_admin)
             session.add(acme_admin)

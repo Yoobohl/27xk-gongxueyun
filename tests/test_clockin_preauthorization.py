@@ -59,9 +59,7 @@ class ClockInPreauthorizationModelTest(unittest.TestCase):
     def test_preauthorization_target_has_unique_constraint(self):
         table = ClockInPreauthorization.__table__
         constraints = {
-            item.name: tuple(column.name for column in item.columns)
-            for item in table.constraints
-            if item.name
+            item.name: tuple(column.name for column in item.columns) for item in table.constraints if item.name
         }
 
         self.assertEqual(
@@ -93,10 +91,7 @@ class ClockInPreauthorizationDomainTest(unittest.TestCase):
         )
 
         self.assertEqual(
-            [
-                (row.target_date.isoformat(), row.target_type, row.target_time)
-                for row in rows
-            ],
+            [(row.target_date.isoformat(), row.target_type, row.target_time) for row in rows],
             [
                 ("2026-07-13", "MAKEUP", None),
                 ("2026-07-14", "MAKEUP", None),
@@ -198,8 +193,9 @@ class ClockInPreauthorizationDomainTest(unittest.TestCase):
 
     def test_registration_ticket_binds_user_target_and_expiry(self):
         started_at = datetime.datetime(2026, 7, 15, 10, 30, tzinfo=datetime.timezone.utc)
-        with patch("server.auth._secret", return_value=b"test-secret" * 4), patch(
-            "server.auth.time.time", return_value=1_000
+        with (
+            patch("server.auth._secret", return_value=b"test-secret" * 4),
+            patch("server.auth.time.time", return_value=1_000),
         ):
             ticket = issue_registration_ticket(
                 tenant_id="tenant-a",
@@ -225,8 +221,9 @@ class ClockInPreauthorizationDomainTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_registration_ticket(ticket, tenant_id="tenant-a", user_id=8)
 
-        with patch("server.auth._secret", return_value=b"test-secret" * 4), patch(
-            "server.auth.time.time", return_value=2_801
+        with (
+            patch("server.auth._secret", return_value=b"test-secret" * 4),
+            patch("server.auth.time.time", return_value=2_801),
         ):
             with self.assertRaises(ValueError):
                 verify_registration_ticket(ticket, tenant_id="tenant-a", user_id=7)
@@ -324,9 +321,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
 
     def test_complete_same_ticket_is_idempotent(self):
         ticket = self._ticket()
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             first = complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -365,9 +360,12 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
         session = Mock()
         session.exec.side_effect = [query_result, query_result]
 
-        with Session(self.engine) as source_session, patch(
-            "server.auth._secret",
-            return_value=b"test-secret" * 4,
+        with (
+            Session(self.engine) as source_session,
+            patch(
+                "server.auth._secret",
+                return_value=b"test-secret" * 4,
+            ),
         ):
             result = complete_preauthorization(
                 session,
@@ -385,9 +383,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
     def test_complete_different_ticket_does_not_overwrite_authorized_record(self):
         first_ticket = self._ticket(out_register_no="register-1")
         second_ticket = self._ticket(out_register_no="register-2")
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -477,9 +473,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
     def test_consumed_record_can_be_reauthorized(self):
         first_ticket = self._ticket(out_register_no="register-1")
         second_ticket = self._ticket(out_register_no="register-2")
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             row = complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -509,9 +503,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
 
     def test_consumed_record_rejects_replay_of_original_ticket(self):
         ticket = self._ticket(out_register_no="register-1")
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -528,9 +520,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
         )
         self.assertIsNotNone(claim)
 
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             with self.assertRaises(ValueError):
                 complete_preauthorization(
                     session,
@@ -548,9 +538,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
             target_date=datetime.date(2026, 7, 14),
             target_type="MAKEUP",
         )
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -586,9 +574,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
 
     def test_mark_reauthorization_required_changes_consumed_claim(self):
         ticket = self._ticket()
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -612,9 +598,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
 
     def test_list_joins_status_without_exposing_register_number(self):
         ticket = self._ticket()
-        with Session(self.engine) as session, patch(
-            "server.auth._secret", return_value=b"test-secret" * 4
-        ):
+        with Session(self.engine) as session, patch("server.auth._secret", return_value=b"test-secret" * 4):
             complete_preauthorization(
                 session,
                 user=self._user(session),
@@ -632,9 +616,7 @@ class ClockInPreauthorizationStorageTest(unittest.TestCase):
             )
 
         target = next(
-            item
-            for item in result["items"]
-            if item["target_date"] == "2026-07-16" and item["target_type"] == "START"
+            item for item in result["items"] if item["target_date"] == "2026-07-16" and item["target_type"] == "START"
         )
         self.assertEqual(target["status"], "authorized")
         self.assertTrue(target["authorized_at"].endswith("+00:00"))

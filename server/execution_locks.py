@@ -94,8 +94,7 @@ def release_task_lock(token: TaskLockToken | None, *, db_engine=None) -> bool:
     with Session(_engine(db_engine)) as session:
         result = session.exec(
             delete(TaskExecutionLock).where(
-                (TaskExecutionLock.lock_key == token.lock_key)
-                & (TaskExecutionLock.owner == token.owner)
+                (TaskExecutionLock.lock_key == token.lock_key) & (TaskExecutionLock.owner == token.owner)
             )
         )
         session.commit()

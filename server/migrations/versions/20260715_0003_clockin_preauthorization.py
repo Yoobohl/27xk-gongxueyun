@@ -24,19 +24,13 @@ def _table_exists(table_name: str) -> bool:
 def _existing_columns(table_name: str) -> set[str]:
     if not _table_exists(table_name):
         return set()
-    return {
-        str(item.get("name") or "")
-        for item in sa.inspect(op.get_bind()).get_columns(table_name)
-    }
+    return {str(item.get("name") or "") for item in sa.inspect(op.get_bind()).get_columns(table_name)}
 
 
 def _existing_indexes(table_name: str) -> set[str]:
     if not _table_exists(table_name):
         return set()
-    return {
-        str(item.get("name") or "")
-        for item in sa.inspect(op.get_bind()).get_indexes(table_name)
-    }
+    return {str(item.get("name") or "") for item in sa.inspect(op.get_bind()).get_indexes(table_name)}
 
 
 def _schedule_start_utc(clock_in: object) -> datetime.datetime | None:
@@ -64,17 +58,14 @@ def _schedule_start_utc(clock_in: object) -> datetime.datetime | None:
 def _backfill_user_created_at() -> None:
     bind = op.get_bind()
     now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-    rows = bind.execute(
-        sa.text("SELECT id, clockIn FROM user WHERE created_at IS NULL")
-    ).mappings()
+    rows = bind.execute(sa.text("SELECT id, clockIn FROM user WHERE created_at IS NULL")).mappings()
     has_audit_log = _table_exists("auditlog")
     for row in rows:
         created_at = None
         if has_audit_log:
             created_at = bind.execute(
                 sa.text(
-                    "SELECT MIN(created_at) FROM auditlog "
-                    "WHERE action = 'user.create' AND target_user_id = :user_id"
+                    "SELECT MIN(created_at) FROM auditlog WHERE action = 'user.create' AND target_user_id = :user_id"
                 ),
                 {"user_id": row["id"]},
             ).scalar()

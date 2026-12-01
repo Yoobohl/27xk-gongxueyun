@@ -40,9 +40,7 @@ class ClockInPreauthorizationApiTest(unittest.TestCase):
         self.assertTrue(expected.issubset(routes))
         for path in expected:
             if path.startswith("/users/"):
-                dependency_calls = {
-                    dependency.call for dependency in routes[path].dependant.dependencies
-                }
+                dependency_calls = {dependency.call for dependency in routes[path].dependant.dependencies}
                 self.assertIn(api.require_tasks_run, dependency_calls)
 
     def test_routes_use_explicit_response_models_without_register_number(self):
@@ -79,7 +77,9 @@ class ClockInPreauthorizationApiTest(unittest.TestCase):
             patch.object(api, "ApiClient") as api_client_type,
             patch.object(api, "_ensure_remote_runtime") as ensure_runtime,
             patch.object(api, "sync_runtime_fields_to_user") as sync_runtime,
-            patch.object(api, "build_alipay_open_urls", return_value=("alipays://direct", "https://ds.alipay.com/?scheme=x")),
+            patch.object(
+                api, "build_alipay_open_urls", return_value=("alipays://direct", "https://ds.alipay.com/?scheme=x")
+            ),
             patch.object(api, "issue_registration_ticket", return_value="signed-ticket"),
         ):
             api_client_type.return_value.create_alipay_clockin_verification.return_value = registration
@@ -171,9 +171,7 @@ class ClockInPreauthorizationApiTest(unittest.TestCase):
             "consumed_at": None,
             "used_target_type": None,
         }
-        complete_req = api.ClockInPreauthorizationCompleteRequest(
-            registration_ticket="ticket"
-        )
+        complete_req = api.ClockInPreauthorizationCompleteRequest(registration_ticket="ticket")
         with (
             patch.object(api, "_get_authed_app_user", return_value=Mock()),
             patch.object(api, "_get_bound_task_user", return_value=user),

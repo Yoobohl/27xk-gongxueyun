@@ -48,9 +48,7 @@ def merge_ai_settings(payload: Any, current: Dict[str, Any] | None = None) -> Di
     incoming = _settings_body(payload)
     existing = current if isinstance(current, dict) else {}
     api_key = (
-        str(incoming.get("apikey") or "").strip()
-        if "apikey" in incoming
-        else str(existing.get("apikey") or "").strip()
+        str(incoming.get("apikey") or "").strip() if "apikey" in incoming else str(existing.get("apikey") or "").strip()
     )
     if "apikey" in incoming and not api_key:
         api_key = str(existing.get("apikey") or "").strip()

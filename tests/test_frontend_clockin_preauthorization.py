@@ -86,7 +86,7 @@ class FrontendClockInPreauthorizationTest(unittest.TestCase):
         self.assertIn("canRun", user_list_source)
         self.assertIn("`/users/${id}/preauthorizations`", user_list_source)
         self.assertIn("goPreauthorization", user_edit_source)
-        self.assertIn("v-if=\"isEdit && canRun\"", user_edit_source)
+        self.assertIn('v-if="isEdit && canRun"', user_edit_source)
         self.assertIn("`/users/${route.params.id}/preauthorizations`", user_edit_source)
 
 

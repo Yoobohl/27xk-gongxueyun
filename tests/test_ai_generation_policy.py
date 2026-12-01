@@ -53,7 +53,11 @@ class AIGenerationPolicyTest(unittest.TestCase):
         self.assertEqual(detail["host"], "127.0.0.1")
 
     def test_allowlist_blocks_unlisted_host_without_special_casing_private_ips(self):
-        with patch.dict("os.environ", {"ALLOW_PRIVATE_AI_ENDPOINTS": "true", "AI_ALLOWED_HOSTS": "127.0.0.1,ai.internal"}, clear=False):
+        with patch.dict(
+            "os.environ",
+            {"ALLOW_PRIVATE_AI_ENDPOINTS": "true", "AI_ALLOWED_HOSTS": "127.0.0.1,ai.internal"},
+            clear=False,
+        ):
             with self.assertRaises(ValueError):
                 _validate_ai_endpoint_policy("http://192.168.1.20:8080/v1/chat/completions")
 

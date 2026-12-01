@@ -43,7 +43,9 @@ class ObservabilityTest(unittest.TestCase):
             db_engine=self.engine,
         )
         with Session(self.engine) as session:
-            session.add(AuditLog(actor="auth:failed", action="auth.login.failed", detail={"reason": "invalid_password"}))
+            session.add(
+                AuditLog(actor="auth:failed", action="auth.login.failed", detail={"reason": "invalid_password"})
+            )
             session.commit()
 
         text = prometheus_metrics_text(db_engine=self.engine)
@@ -137,7 +139,9 @@ class ObservabilityTest(unittest.TestCase):
             session.commit()
 
         with patch.dict("os.environ", {"METRICS_CACHE_TTL_SECONDS": "60"}, clear=False):
-            with patch.object(observability, "_runtime_metrics_snapshot", wraps=observability._runtime_metrics_snapshot) as snapshot:
+            with patch.object(
+                observability, "_runtime_metrics_snapshot", wraps=observability._runtime_metrics_snapshot
+            ) as snapshot:
                 with patch("server.observability.time.monotonic", return_value=100.0):
                     first = observability.runtime_metrics(db_engine=self.engine)
 
@@ -160,7 +164,9 @@ class ObservabilityTest(unittest.TestCase):
         from server.models import HttpRequestMetric
         from server.observability import record_http_request
 
-        record_http_request(method="GET", path="/assets/index.js", status_code=200, duration_ms=1, db_engine=self.engine)
+        record_http_request(
+            method="GET", path="/assets/index.js", status_code=200, duration_ms=1, db_engine=self.engine
+        )
         record_http_request(method="GET", path="/healthz", status_code=200, duration_ms=1, db_engine=self.engine)
         record_http_request(method="GET", path="/api/users", status_code=200, duration_ms=3, db_engine=self.engine)
 
@@ -171,7 +177,9 @@ class ObservabilityTest(unittest.TestCase):
         self.assertEqual(rows[0].path, "/api/users")
 
     def test_prometheus_alert_rules_cover_core_operational_risks(self):
-        rules = (Path(__file__).resolve().parents[1] / "monitoring" / "prometheus" / "alerts.yml").read_text(encoding="utf-8")
+        rules = (Path(__file__).resolve().parents[1] / "monitoring" / "prometheus" / "alerts.yml").read_text(
+            encoding="utf-8"
+        )
 
         self.assertIn("AutoMoGuDingHighLoginFailureRate", rules)
         self.assertIn("AutoMoGuDingBatchQueueBacklog", rules)

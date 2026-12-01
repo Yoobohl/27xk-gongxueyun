@@ -27,7 +27,9 @@ class SchedulerHardeningTest(unittest.TestCase):
             )
             no_jobs = User(phone="13800000003", password="encrypted", enable_clockin=False, reportSettings={})
             deleted = User(phone="13800000004", password="encrypted", enable_clockin=True, deleted_at=utc_now())
-            disabled_tenant_user = User(tenant_id="disabled", phone="13800000006", password="encrypted", enable_clockin=True)
+            disabled_tenant_user = User(
+                tenant_id="disabled", phone="13800000006", password="encrypted", enable_clockin=True
+            )
             session.add(disabled_tenant)
             session.add(active_clockin)
             session.add(active_report)

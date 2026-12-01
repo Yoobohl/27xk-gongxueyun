@@ -80,7 +80,9 @@ class ApiClientProxyTest(unittest.TestCase):
             "accessName=proxyUser&accessPassword=proxyPass"
         )
         with patch.dict("os.environ", {"MOGUDING_PROXY_API_URL": proxy_api}, clear=False):
-            with patch("server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="1.2.3.4:5678\n")) as get:
+            with patch(
+                "server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="1.2.3.4:5678\n")
+            ) as get:
                 client = ApiClient(ConfigManager(config={}))
                 client.enable_proxy()
                 client.session.post = Mock(return_value=FakeResponse({"code": 200, "msg": "ok"}))
@@ -131,7 +133,9 @@ class ApiClientProxyTest(unittest.TestCase):
             },
             clear=False,
         ):
-            with patch("server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="1.2.3.4:5678\n")) as get:
+            with patch(
+                "server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="1.2.3.4:5678\n")
+            ) as get:
                 client = ApiClient(ConfigManager(config={}))
                 client.enable_proxy()
                 client.session.post = Mock(return_value=FakeResponse({"code": 200, "msg": "ok"}))
@@ -140,13 +144,12 @@ class ApiClientProxyTest(unittest.TestCase):
 
         self.assertEqual(result["code"], 200)
         get.assert_called_once_with(proxy_api, timeout=10.0)
-        self.assertEqual(client.session.post.call_args.kwargs["proxies"]["https"], "http://proxyUser:proxyPass@1.2.3.4:5678")
+        self.assertEqual(
+            client.session.post.call_args.kwargs["proxies"]["https"], "http://proxyUser:proxyPass@1.2.3.4:5678"
+        )
 
     def test_post_request_refetches_proxy_from_api_after_rate_limit(self):
-        proxy_api = (
-            "http://capi.51daili.com/traffic/getip?"
-            "format=txt&accessName=proxyUser&accessPassword=proxyPass"
-        )
+        proxy_api = "http://capi.51daili.com/traffic/getip?format=txt&accessName=proxyUser&accessPassword=proxyPass"
         with patch.dict("os.environ", {"MOGUDING_PROXY_API_URL": proxy_api}, clear=False):
             with patch(
                 "server.coreApi.MainLogicApi.requests.get",
@@ -176,10 +179,7 @@ class ApiClientProxyTest(unittest.TestCase):
         sleep.assert_called_once()
 
     def test_post_request_uses_global_web_proxy_settings(self):
-        proxy_api = (
-            "http://capi.51daili.com/traffic/getip?"
-            "format=txt&accessName=webUser&accessPassword=webPass"
-        )
+        proxy_api = "http://capi.51daili.com/traffic/getip?format=txt&accessName=webUser&accessPassword=webPass"
         env = {
             "MOGUDING_PROXY_API_URL": "",
             "MOGUDING_PROXY_FETCH_URL": "",
@@ -198,7 +198,9 @@ class ApiClientProxyTest(unittest.TestCase):
                     "proxyUrls": "",
                 },
             ) as load_global:
-                with patch("server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="9.8.7.6:5432\n")) as get:
+                with patch(
+                    "server.coreApi.MainLogicApi.requests.get", return_value=FakeResponse({}, text="9.8.7.6:5432\n")
+                ) as get:
                     client = ApiClient(ConfigManager(config={}))
                     client.enable_proxy()
                     client.session.post = Mock(return_value=FakeResponse({"code": 200, "msg": "ok"}))

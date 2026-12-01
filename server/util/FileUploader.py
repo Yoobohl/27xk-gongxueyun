@@ -93,8 +93,7 @@ def upload_img(token: str, snowFlakeId: str, userId: str, count: int) -> str:
 
     # 获取所有符合条件的图片文件路径
     all_images = [
-        os.path.join(images_dir, f) for f in os.listdir(images_dir)
-        if f.lower().endswith((".png", ".jpg", ".jpeg"))
+        os.path.join(images_dir, f) for f in os.listdir(images_dir) if f.lower().endswith((".png", ".jpg", ".jpeg"))
     ]
 
     # 如果图片数量不够，直接返回空 (或者上传所有可用的?)
@@ -113,7 +112,7 @@ def upload_img(token: str, snowFlakeId: str, userId: str, count: int) -> str:
         except Exception as e:
             logger.warning("failed to process image %s: %s", img_path, e)
             continue
-            
+
     if not processed_images:
         return ""
 

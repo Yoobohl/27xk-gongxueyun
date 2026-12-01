@@ -27,14 +27,14 @@ def get_current_month_info() -> Dict[str, str]:
     now = datetime.now()
     # 当前月份的第一天
     start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    
+
     # 当前月份的最后一天
     _, last_day = calendar.monthrange(now.year, now.month)
     end_of_month = now.replace(day=last_day, hour=0, minute=0, second=0, microsecond=0)
 
     return {
         "startTime": start_of_month.strftime("%Y-%m-%d %H:%M:%S"),
-        "endTime": end_of_month.strftime("%Y-%m-%d 00:00:00Z")
+        "endTime": end_of_month.strftime("%Y-%m-%d 00:00:00Z"),
     }
 
 
@@ -50,10 +50,10 @@ def desensitize_name(name: str) -> str:
     """
     if not name:
         return ""
-        
+
     name = name.strip()
     n = len(name)
-    
+
     if n < 2:
         return name
     elif n == 2:
@@ -66,10 +66,10 @@ def desensitize_name(name: str) -> str:
 def _fetch_holiday_data(year: int) -> List[Dict[str, Any]]:
     """
     从远程获取节假日数据并缓存。
-    
+
     Args:
         year (int): 年份。
-        
+
     Returns:
         List[Dict[str, Any]]: 节假日数据列表。
     """
@@ -95,7 +95,7 @@ def is_holiday(current_datetime: datetime = None) -> bool:
     """
     if current_datetime is None:
         current_datetime = datetime.now()
-        
+
     year = current_datetime.year
     current_date = current_datetime.strftime("%Y-%m-%d")
 
@@ -179,5 +179,5 @@ def strip_markdown(text: str) -> str:
 
     # 16. 多空白行合并
     text = re.sub(r"\n\s*\n", "\n\n", text)
-    
+
     return text.strip()

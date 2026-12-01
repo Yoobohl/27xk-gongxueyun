@@ -287,7 +287,9 @@ class MapchaxunGeocodeProviderTest(unittest.TestCase):
         call = post.call_args
         self.assertEqual(call.args[0], "https://www.mapchaxun.cn/api/getSolidAdress")
         self.assertEqual(call.kwargs["headers"]["content-type"], "application/json")
-        self.assertEqual(call.kwargs["data"], json.dumps({"address": "湖南省邵阳市邵东市水东江镇仙鹅村"}, separators=(",", ":")))
+        self.assertEqual(
+            call.kwargs["data"], json.dumps({"address": "湖南省邵阳市邵东市水东江镇仙鹅村"}, separators=(",", ":"))
+        )
 
     def test_mapchaxun_geocode_search_is_independent_from_global_provider(self):
         payload = {
@@ -326,7 +328,11 @@ class MapchaxunGeocodeProviderTest(unittest.TestCase):
             },
             "adress": "成都",
         }
-        app.dependency_overrides[api.get_auth_payload] = lambda: {"sub": "app:1", "role": "user", "tenant_id": "default"}
+        app.dependency_overrides[api.get_auth_payload] = lambda: {
+            "sub": "app:1",
+            "role": "user",
+            "tenant_id": "default",
+        }
         try:
             with (
                 patch.dict("os.environ", {"GEOCODE_SEARCH_PROVIDER": "mapchaxun"}, clear=False),
@@ -365,6 +371,7 @@ class MapchaxunGeocodeProviderTest(unittest.TestCase):
         post.assert_called_once()
         get.assert_called_once()
         self.assertEqual(get.call_args.args[0], "https://nominatim.openstreetmap.org/search")
+
 
 class AuditLogMaintenanceTest(unittest.TestCase):
     def test_admin_can_clear_all_audit_logs_when_explicitly_enabled(self):
@@ -521,7 +528,11 @@ class TaskRunnerIPRestrictionTest(unittest.TestCase):
             "userInfo": {"token": "token", "expiredTime": "1893456000", "userType": "student", "nikeName": "tester"},
             "planInfo": {"planId": "plan-1"},
         }
-        limited = {"status": "fail", "message": "打卡失败: IP非法请求过多，已限制访问:111.23.44.229", "task_type": "打卡"}
+        limited = {
+            "status": "fail",
+            "message": "打卡失败: IP非法请求过多，已限制访问:111.23.44.229",
+            "task_type": "打卡",
+        }
 
         with (
             patch.object(task_runner, "ApiClient"),
@@ -650,7 +661,9 @@ class BaiduGeocodeProviderTest(unittest.TestCase):
         payload_gcj = {"status": 0, "result": {"location": {"lng": 104.1, "lat": 30.1}}}
         payload_bd = {"status": 0, "result": {"location": {"lng": 104.2, "lat": 30.2}}}
 
-        with patch("server.api.requests.get", side_effect=[FakeMogudingResponse(payload_gcj), FakeMogudingResponse(payload_bd)]) as get:
+        with patch(
+            "server.api.requests.get", side_effect=[FakeMogudingResponse(payload_gcj), FakeMogudingResponse(payload_bd)]
+        ) as get:
             with patch.dict(
                 "os.environ",
                 {

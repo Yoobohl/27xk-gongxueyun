@@ -257,6 +257,7 @@ class ApiClient:
     """
     ApiClient类用于与远程服务器进行交互，包括用户登录、获取实习计划、获取打卡信息、提交打卡等功能。
     """
+
     BASE_URL = "https://api.moguding.net:9000/"
     ALIPAY_VERIFICATION_CLIENT_ID = "428a8310cd442757ae699df5d89vmgh"
     DEFAULT_HEADERS = {
@@ -496,7 +497,7 @@ class ApiClient:
         包括自动重试机制和Token失效处理。
         """
         full_url = f"{self.BASE_URL}{url}"
-        
+
         for attempt in range(self.max_retries):
             try:
                 proxy_kwargs = self._proxy_request_kwargs()
@@ -523,7 +524,7 @@ class ApiClient:
                 if status_code == 403 and _is_ip_restricted_text(msg_text or response_text):
                     if using_proxy:
                         if attempt < self.max_retries - 1 and self.rotate_proxy(reason=msg_text):
-                            wait_time = 1 * (2 ** attempt)
+                            wait_time = 1 * (2**attempt)
                             logger.warning("代理 IP 已被工学云限制，已切换代理，等待 %.2f 秒后重试", wait_time)
                             time.sleep(wait_time)
                             continue
@@ -532,7 +533,7 @@ class ApiClient:
                     raise ValueError(msg_text or response_text)
 
                 response.raise_for_status()
-                
+
                 code = rsp.get("code")
                 msg = rsp.get("msg", "未知错误")
 
@@ -545,7 +546,7 @@ class ApiClient:
                 if _is_ip_restricted_text(msg):
                     if using_proxy:
                         if attempt < self.max_retries - 1 and self.rotate_proxy(reason=msg):
-                            wait_time = 1 * (2 ** attempt)
+                            wait_time = 1 * (2**attempt)
                             logger.warning("代理 IP 已被工学云限制，已切换代理，等待 %.2f 秒后重试", wait_time)
                             time.sleep(wait_time)
                             continue
@@ -556,19 +557,19 @@ class ApiClient:
                 # Token 失效处理
                 if self._is_token_expired_response(code, msg):
                     if attempt < self.max_retries - 1:
-                        wait_time = 1 * (2 ** attempt)
+                        wait_time = 1 * (2**attempt)
                         logger.warning(f"Token失效，正在重新登录... (等待 {wait_time}s)")
                         time.sleep(wait_time)
-                        
+
                         self.login()
                         # 更新请求头中的 authorization
                         headers["authorization"] = self.config.get_value("userInfo.token")
                         continue
                     else:
                         raise ValueError(msg)
-                
+
                 if _is_rate_limited_text(msg) and attempt < self.max_retries - 1 and self.rotate_proxy(reason=msg):
-                    wait_time = 1 * (2 ** attempt)
+                    wait_time = 1 * (2**attempt)
                     logger.warning("请求触发频繁限制，已切换代理，等待 %.2f 秒后重试", wait_time)
                     time.sleep(wait_time)
                     continue
@@ -579,11 +580,11 @@ class ApiClient:
                 # 如果是最后一次尝试，或者遇到无法重试的错误（如验证码），则抛出异常
                 is_last_attempt = attempt >= self.max_retries - 1
                 error_str = str(e)
-                
+
                 # 包含中文字符的错误通常是业务错误，或者已经达到最大重试次数
                 if re.search(r"[\u4e00-\u9fff]", error_str) and "Token失效" not in error_str:
-                     raise ValueError(error_str)
-                
+                    raise ValueError(error_str)
+
                 if is_last_attempt:
                     raise ValueError(error_str)
 
@@ -592,10 +593,10 @@ class ApiClient:
                 elif _is_rate_limited_text(error_str):
                     self.rotate_proxy(reason=error_str)
 
-                wait_time = 1 * (2 ** attempt)
+                wait_time = 1 * (2**attempt)
                 logger.warning(f"请求失败: {e}，重试 {attempt + 1}/{self.max_retries}，等待 {wait_time:.2f} 秒")
                 time.sleep(wait_time)
-        
+
         raise ValueError("请求失败，超过最大重试次数")
 
     def pass_blockPuzzle_captcha(self, max_attempts: int = 5) -> str:
@@ -608,21 +609,21 @@ class ApiClient:
                     "captchaType": "blockPuzzle",
                 }
                 captcha_info = self._post_request(captcha_url, self.DEFAULT_HEADERS, request_data)
-                
+
                 slider_data = recognize_blockPuzzle_captcha(
                     captcha_info["data"]["jigsawImageBase64"],
                     captcha_info["data"]["originalImageBase64"],
                 )
-                
+
                 check_slider_url = "session/captcha/v1/check"
                 check_slider_data = {
                     "pointJson": aes_encrypt(slider_data, captcha_info["data"]["secretKey"], "b64"),
                     "token": captcha_info["data"]["token"],
                     "captchaType": "blockPuzzle",
                 }
-                
+
                 check_result = self._post_request(check_slider_url, self.DEFAULT_HEADERS, check_slider_data)
-                
+
                 if check_result.get("code") != 6111:
                     return aes_encrypt(
                         captcha_info["data"]["token"] + "---" + slider_data,
@@ -632,7 +633,7 @@ class ApiClient:
             except Exception as e:
                 logger.warning(f"滑块验证尝试 {attempt + 1}/{max_attempts} 失败: {e}")
                 time.sleep(random.uniform(1, 3))
-                
+
         raise Exception("通过滑块验证码失败")
 
     def solve_click_word_captcha(self, max_retries: int = 5) -> str:
@@ -675,7 +676,7 @@ class ApiClient:
                         captcha_response["data"]["secretKey"],
                         "b64",
                     )
-                
+
                 time.sleep(random.uniform(1, 3))
             except Exception as e:
                 logger.warning(f"点选验证尝试 {retry + 1}/{max_retries} 失败: {e}")
@@ -703,14 +704,13 @@ class ApiClient:
     def fetch_internship_plan(self) -> None:
         """获取当前用户的实习计划"""
         url = "practice/plan/v3/getPlanByStu"
-        data = {
-            "pageSize": 999999,
-            "t": aes_encrypt(str(int(time.time() * 1000)))
-        }
-        headers = self._get_authenticated_headers(sign_data=[
-            self.config.get_value("userInfo.userId"),
-            self.config.get_value("userInfo.roleKey"),
-        ])
+        data = {"pageSize": 999999, "t": aes_encrypt(str(int(time.time() * 1000)))}
+        headers = self._get_authenticated_headers(
+            sign_data=[
+                self.config.get_value("userInfo.userId"),
+                self.config.get_value("userInfo.roleKey"),
+            ]
+        )
         rsp = self._post_request(url, headers, data)
         plan_info = rsp.get("data", [{}])[0]
         self.config.update_config(plan_info, "planInfo")
@@ -739,11 +739,13 @@ class ApiClient:
             "planId": self.config.get_value("planInfo.planId"),
             "t": aes_encrypt(str(int(time.time() * 1000))),
         }
-        headers = self._get_authenticated_headers(sign_data=[
-            self.config.get_value("userInfo.userId"),
-            self.config.get_value("userInfo.roleKey"),
-            report_type,
-        ])
+        headers = self._get_authenticated_headers(
+            sign_data=[
+                self.config.get_value("userInfo.userId"),
+                self.config.get_value("userInfo.roleKey"),
+                report_type,
+            ]
+        )
         rsp = self._post_request(url, headers, data)
         return rsp
 
@@ -772,44 +774,95 @@ class ApiClient:
     def submit_report(self, report_info: Dict[str, Any]) -> None:
         """提交报告"""
         url = "practice/paper/v6/save"
-        headers = self._get_authenticated_headers(sign_data=[
-            self.config.get_value("userInfo.userId"),
-            report_info.get("reportType"),
-            self.config.get_value("planInfo.planId"),
-            report_info.get("title"),
-        ])
-        
+        headers = self._get_authenticated_headers(
+            sign_data=[
+                self.config.get_value("userInfo.userId"),
+                report_info.get("reportType"),
+                self.config.get_value("planInfo.planId"),
+                report_info.get("title"),
+            ]
+        )
+
         # 使用 dict.fromkeys 将所有字段初始化为 None
         keys = [
-            "address", "applyId", "applyName", "attachmentList", "commentNum",
-            "commentContent", "content", "createBy", "createTime", "depName",
-            "reject", "endTime", "headImg", "yearmonth", "imageList", "isFine",
-            "latitude", "gpmsSchoolYear", "longitude", "planId", "planName",
-            "reportId", "reportType", "reportTime", "isOnTime", "schoolId",
-            "startTime", "state", "studentId", "studentNumber", "supportNum",
-            "title", "url", "username", "weeks", "videoUrl", "videoTitle",
-            "attachments", "companyName", "jobName", "jobId", "score",
-            "tpJobId", "starNum", "confirmDays", "isApply", "compStarNum",
-            "compScore", "compComment", "compState", "apply", "levelEntity",
-            "formFieldDtoList", "fieldEntityList", "feedback", "handleWay",
-            "isWarning", "warningType", "t"
+            "address",
+            "applyId",
+            "applyName",
+            "attachmentList",
+            "commentNum",
+            "commentContent",
+            "content",
+            "createBy",
+            "createTime",
+            "depName",
+            "reject",
+            "endTime",
+            "headImg",
+            "yearmonth",
+            "imageList",
+            "isFine",
+            "latitude",
+            "gpmsSchoolYear",
+            "longitude",
+            "planId",
+            "planName",
+            "reportId",
+            "reportType",
+            "reportTime",
+            "isOnTime",
+            "schoolId",
+            "startTime",
+            "state",
+            "studentId",
+            "studentNumber",
+            "supportNum",
+            "title",
+            "url",
+            "username",
+            "weeks",
+            "videoUrl",
+            "videoTitle",
+            "attachments",
+            "companyName",
+            "jobName",
+            "jobId",
+            "score",
+            "tpJobId",
+            "starNum",
+            "confirmDays",
+            "isApply",
+            "compStarNum",
+            "compScore",
+            "compComment",
+            "compState",
+            "apply",
+            "levelEntity",
+            "formFieldDtoList",
+            "fieldEntityList",
+            "feedback",
+            "handleWay",
+            "isWarning",
+            "warningType",
+            "t",
         ]
         data = dict.fromkeys(keys, None)
-        
+
         # 更新必要字段
-        data.update({
-            "content": report_info.get("content"),
-            "planId": self.config.get_value("planInfo.planId"),
-            "reportType": report_info.get("reportType"),
-            "title": report_info.get("title"),
-            "jobId": report_info.get("jobId", ""),
-            "attachments": report_info.get("attachments", ""),
-            "formFieldDtoList": report_info.get("formFieldDtoList", []),
-            "fieldEntityList": report_info.get("formFieldDtoList", []),
-            "isWarning": 0,
-            "t": aes_encrypt(str(int(time.time() * 1000))),
-        })
-        
+        data.update(
+            {
+                "content": report_info.get("content"),
+                "planId": self.config.get_value("planInfo.planId"),
+                "reportType": report_info.get("reportType"),
+                "title": report_info.get("title"),
+                "jobId": report_info.get("jobId", ""),
+                "attachments": report_info.get("attachments", ""),
+                "formFieldDtoList": report_info.get("formFieldDtoList", []),
+                "fieldEntityList": report_info.get("formFieldDtoList", []),
+                "isWarning": 0,
+                "t": aes_encrypt(str(int(time.time() * 1000))),
+            }
+        )
+
         # 更新可选字段（如果存在）
         for key in ["endTime", "startTime", "yearmonth", "reportTime", "weeks"]:
             if key in report_info:
@@ -828,21 +881,18 @@ class ApiClient:
     def get_from_info(self, formType: int) -> List[Dict[str, Any]]:
         """获取子表单（问卷），并设置值"""
         url = "practice/paper/v2/info"
-        data = {
-            "formType": formType,
-            "t": aes_encrypt(str(int(time.time() * 1000)))
-        }
+        data = {"formType": formType, "t": aes_encrypt(str(int(time.time() * 1000)))}
         headers = self._get_authenticated_headers()
         rsp = self._post_request(url, headers, data).get("data", {})
         formFieldDtoList = rsp.get("formFieldDtoList", [])
-        
+
         if not formFieldDtoList:
             return formFieldDtoList
-            
+
         logger.info("检测到问卷，已自动填写")
         for item in formFieldDtoList:
-            item["value"] = "b" # 默认选择 B
-            
+            item["value"] = "b"  # 默认选择 B
+
         return formFieldDtoList
 
     @staticmethod
@@ -874,7 +924,7 @@ class ApiClient:
         url = "attendence/clock/v2/listSynchro"
         if self.config.get_value("userInfo.userType") == "teacher":
             url = "attendence/clock/teacher/v1/listSynchro"
-            
+
         headers = self._get_authenticated_headers()
         data = get_current_month_info()
         if start_time is not None and end_time is not None:
@@ -952,10 +1002,7 @@ class ApiClient:
             raise ValueError("支付宝安全验证响应不完整")
         if not re.fullmatch(r"[A-Za-z0-9-]{1,128}", out_register_no):
             raise ValueError("支付宝安全验证登记编号无效")
-        if (
-            not register_url.startswith("alipays://")
-            or urlparse(register_url).scheme.lower() != "alipays"
-        ):
+        if not register_url.startswith("alipays://") or urlparse(register_url).scheme.lower() != "alipays":
             raise ValueError("支付宝安全验证链接无效")
         return {
             "outRegisterNo": out_register_no,
@@ -976,18 +1023,59 @@ class ApiClient:
         if self.config.get_value("userInfo.userType") != "teacher":
             url = "attendence/attendanceReplace/v6/save" if replace else "attendence/clock/v6/save"
 
-        logger.info(f'打卡类型：{checkin_info.get("type")}')
-        
+        logger.info(f"打卡类型：{checkin_info.get('type')}")
+
         # 将所有可能的字段初始化为 None
         keys = [
-            "distance", "content", "lastAddress", "lastDetailAddress", "attendanceId", 
-            "country", "createBy", "createTime", "description", "device", "images", 
-            "isDeleted", "isReplace", "modifiedBy", "modifiedTime", "schoolId", 
-            "state", "teacherId", "teacherNumber", "type", "captcha", "appUuid", "isFirstSignInWeb", "stuId", "planId",
-            "attendanceType", "username", "isBeyondFenceStu", "attachments", "userId", "isSYN",
-            "studentId", "applyState", "studentNumber", "memberNumber", "headImg", 
-            "attendenceTime", "depName", "majorName", "className", "logDtoList", 
-            "isBeyondFence", "practiceAddress", "tpJobId","jobAddress","jobAddrPoint","certifyId","outRegisterNo","t"
+            "distance",
+            "content",
+            "lastAddress",
+            "lastDetailAddress",
+            "attendanceId",
+            "country",
+            "createBy",
+            "createTime",
+            "description",
+            "device",
+            "images",
+            "isDeleted",
+            "isReplace",
+            "modifiedBy",
+            "modifiedTime",
+            "schoolId",
+            "state",
+            "teacherId",
+            "teacherNumber",
+            "type",
+            "captcha",
+            "appUuid",
+            "isFirstSignInWeb",
+            "stuId",
+            "planId",
+            "attendanceType",
+            "username",
+            "isBeyondFenceStu",
+            "attachments",
+            "userId",
+            "isSYN",
+            "studentId",
+            "applyState",
+            "studentNumber",
+            "memberNumber",
+            "headImg",
+            "attendenceTime",
+            "depName",
+            "majorName",
+            "className",
+            "logDtoList",
+            "isBeyondFence",
+            "practiceAddress",
+            "tpJobId",
+            "jobAddress",
+            "jobAddrPoint",
+            "certifyId",
+            "outRegisterNo",
+            "t",
         ]
         data = dict.fromkeys(keys, None)
 
@@ -997,23 +1085,25 @@ class ApiClient:
             or time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
         )
 
-        data.update({
-            "country": "中国",
-            "createTime": clockin_time,
-            "description": checkin_info.get("description", None),
-            "device": self.config.get_value("config.device"),
-            "isReplace": None if replace else checkin_info.get("isReplace", None),
-            "state": "NORMAL",
-            "type": checkin_info.get("type"),
-            "planId": planId,
-            "attendanceType": "REPLACE" if replace else checkin_info.get("attendanceType", None),
-            "attachments": checkin_info.get("attachments", None),
-            "userId": self.config.get_value("userInfo.userId"),
-            # The v6 endpoint rejects the legacy lastDetailAddress field.
-            "attendenceTime": None if replace else clockin_time,
-            "outRegisterNo": checkin_info.get("outRegisterNo"),
-            "t": aes_encrypt(str(int(time.time() * 1000))),
-        })
+        data.update(
+            {
+                "country": "中国",
+                "createTime": clockin_time,
+                "description": checkin_info.get("description", None),
+                "device": self.config.get_value("config.device"),
+                "isReplace": None if replace else checkin_info.get("isReplace", None),
+                "state": "NORMAL",
+                "type": checkin_info.get("type"),
+                "planId": planId,
+                "attendanceType": "REPLACE" if replace else checkin_info.get("attendanceType", None),
+                "attachments": checkin_info.get("attachments", None),
+                "userId": self.config.get_value("userInfo.userId"),
+                # The v6 endpoint rejects the legacy lastDetailAddress field.
+                "attendenceTime": None if replace else clockin_time,
+                "outRegisterNo": checkin_info.get("outRegisterNo"),
+                "t": aes_encrypt(str(int(time.time() * 1000))),
+            }
+        )
 
         location2 = self.config.get_value("config.clockIn.location") or {}
         if not isinstance(location2, dict):
@@ -1053,18 +1143,17 @@ class ApiClient:
         rsp = self._post_request(url, headers, data)
         return rsp.get("data", "")
 
-    def _get_authenticated_headers(
-        self,
-        sign_data: Optional[List[Optional[str]]] = None
-    ) -> Dict[str, str]:
+    def _get_authenticated_headers(self, sign_data: Optional[List[Optional[str]]] = None) -> Dict[str, str]:
         """生成带有认证信息的请求头"""
         headers = self.DEFAULT_HEADERS.copy()
-        headers.update({
-            "authorization": self.config.get_value("userInfo.token"),
-            "userid": self.config.get_value("userInfo.userId"),
-            "rolekey": self.config.get_value("userInfo.roleKey"),
-        })
-        
+        headers.update(
+            {
+                "authorization": self.config.get_value("userInfo.token"),
+                "userid": self.config.get_value("userInfo.userId"),
+                "rolekey": self.config.get_value("userInfo.roleKey"),
+            }
+        )
+
         if sign_data:
             headers["sign"] = create_sign(*sign_data)
         return headers

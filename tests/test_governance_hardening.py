@@ -107,7 +107,10 @@ class GovernanceHardeningTest(unittest.TestCase):
     def test_ai_settings_are_global_and_api_key_is_not_echoed(self):
         from server import api
 
-        with patch.dict("os.environ", {"USER_PASSWORD_KEY": "test-user-password-key"}, clear=False), Session(self.engine) as session:
+        with (
+            patch.dict("os.environ", {"USER_PASSWORD_KEY": "test-user-password-key"}, clear=False),
+            Session(self.engine) as session,
+        ):
             saved = api.update_ai_settings(
                 session=session,
                 admin={"sub": "admin", "role": "admin", "tenant_id": "default"},
@@ -139,7 +142,10 @@ class GovernanceHardeningTest(unittest.TestCase):
         from server import api
 
         request = SimpleNamespace(headers={}, client=SimpleNamespace(host="127.0.0.1"))
-        with patch.dict("os.environ", {"USER_PASSWORD_KEY": "test-user-password-key"}, clear=False), Session(self.engine) as session:
+        with (
+            patch.dict("os.environ", {"USER_PASSWORD_KEY": "test-user-password-key"}, clear=False),
+            Session(self.engine) as session,
+        ):
             api.update_ai_settings(
                 session=session,
                 admin={"sub": "admin", "role": "admin", "tenant_id": "default"},
@@ -319,7 +325,9 @@ class GovernanceHardeningTest(unittest.TestCase):
             for user in users:
                 session.refresh(user)
 
-        request = SimpleNamespace(headers={"Idempotency-Key": "batch-run-20260529"}, client=SimpleNamespace(host="127.0.0.1"))
+        request = SimpleNamespace(
+            headers={"Idempotency-Key": "batch-run-20260529"}, client=SimpleNamespace(host="127.0.0.1")
+        )
         operator = {"sub": "operator", "role": "operator", "tenant_id": "default"}
         req = api.BatchRunRequest(ids=[users[0].id, users[1].id], concurrency=2)
 
@@ -361,7 +369,9 @@ class GovernanceHardeningTest(unittest.TestCase):
         with patch("server.api.engine", self.engine):
             with (
                 patch.object(api, "user_to_config", return_value={"config": {}}),
-                patch.object(api, "run_task_by_config", return_value=[{"status": "success", "task_type": "周报提交"}]) as runner,
+                patch.object(
+                    api, "run_task_by_config", return_value=[{"status": "success", "task_type": "周报提交"}]
+                ) as runner,
                 patch.object(api, "apply_execution_results_to_user", return_value="Success"),
             ):
                 with Session(self.engine) as session:
@@ -506,7 +516,9 @@ class GovernanceHardeningTest(unittest.TestCase):
 
         user = User(tenant_id="acme", phone="13800000099", password="encrypted")
         api_client = SimpleNamespace(
-            get_submitted_reports_info=lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("should not refetch submitted reports")),
+            get_submitted_reports_info=lambda *_args, **_kwargs: (_ for _ in ()).throw(
+                AssertionError("should not refetch submitted reports")
+            ),
             get_job_info=lambda *_args, **_kwargs: (_ for _ in ()).throw(AssertionError("should not fetch job info")),
         )
         config_data = {

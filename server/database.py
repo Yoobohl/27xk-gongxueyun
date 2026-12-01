@@ -284,10 +284,7 @@ def ensure_tenant_columns(db_engine) -> None:
             if "tenant_id" in existing_columns:
                 continue
             conn.execute(
-                text(
-                    f"ALTER TABLE `{table_name}` "
-                    "ADD COLUMN `tenant_id` VARCHAR(255) NOT NULL DEFAULT 'default'"
-                )
+                text(f"ALTER TABLE `{table_name}` ADD COLUMN `tenant_id` VARCHAR(255) NOT NULL DEFAULT 'default'")
             )
 
 
@@ -371,10 +368,7 @@ def ensure_runtime_indexes(db_engine) -> None:
             if table_name not in table_names:
                 continue
             existing_columns = {column.get("name") for column in inspector.get_columns(table_name)}
-            existing_indexes = {
-                str(item.get("name") or "").lower()
-                for item in inspector.get_indexes(table_name)
-            }
+            existing_indexes = {str(item.get("name") or "").lower() for item in inspector.get_indexes(table_name)}
             for index_name, columns in specs.items():
                 if index_name.lower() in existing_indexes:
                     continue

@@ -302,11 +302,7 @@ def _auth_failure_counts(
     actions: tuple[str, ...],
     since: Optional[datetime.datetime] = None,
 ) -> dict[str, int]:
-    query = (
-        select(AuditLog.action, func.count())
-        .where(AuditLog.action.in_(actions))
-        .group_by(AuditLog.action)
-    )
+    query = select(AuditLog.action, func.count()).where(AuditLog.action.in_(actions)).group_by(AuditLog.action)
     if since is not None:
         query = query.where(AuditLog.created_at >= since)
     rows = session.exec(query).all()

@@ -159,6 +159,7 @@ trusted_hosts = _resolve_trusted_hosts()
 if trusted_hosts:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=trusted_hosts)
 
+
 @app.middleware("http")
 async def _security_headers(request, call_next):
     started = time.perf_counter()
@@ -192,11 +193,13 @@ async def _security_headers(request, call_next):
                     request_id=request_id,
                 )
 
+
 def _strip_wrapping(s: str) -> str:
     s2 = (s or "").strip()
     while len(s2) >= 2 and s2[0] == s2[-1] and s2[0] in ["'", '"', "`"]:
         s2 = s2[1:-1].strip()
     return s2
+
 
 def _parse_origins(s: str) -> list[str]:
     raw = _strip_wrapping(s)
@@ -234,6 +237,8 @@ if origins:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+
 def on_startup():
     if should_run_runtime_schema_migrations():
         upgrade_database_schema_to_head()
@@ -304,6 +309,7 @@ def metrics(request: Request):
 def metrics_prometheus(request: Request):
     require_metrics_access(request)
     return PlainTextResponse(prometheus_metrics_text(), media_type="text/plain; version=0.0.4")
+
 
 static_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "web/dist")
 if os.path.exists(static_dir):

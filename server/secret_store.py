@@ -31,6 +31,7 @@ def _get_fernet() -> Fernet | None:
     digest = hashlib.sha256(key.encode("utf-8")).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
 
+
 def encrypt_secret(value: str) -> str:
     s = (value or "").strip()
     if not s:
@@ -42,6 +43,7 @@ def encrypt_secret(value: str) -> str:
         return s
     token = f.encrypt(s.encode("utf-8")).decode("utf-8")
     return f"{_PREFIX}{token}"
+
 
 def decrypt_secret(value: str) -> str:
     s = (value or "").strip()

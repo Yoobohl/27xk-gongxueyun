@@ -131,6 +131,7 @@ def require_geocode_search_access(payload: dict = Depends(get_auth_payload)) -> 
         raise HTTPException(status_code=403, detail="权限不足")
     return payload
 
+
 NOMINATIM_BASE_URL = "https://nominatim.openstreetmap.org"
 MAPCHAXUN_GEOCODE_URL = "https://www.mapchaxun.cn/api/getSolidAdress"
 NOTIFICATION_SETTINGS_KEY = "notifications"
@@ -149,7 +150,11 @@ CLOCKIN_PREAUTHORIZATION_ACTION_LIMIT = 30
 
 
 def _report_makeup_batch_delay_seconds() -> float:
-    raw = os.getenv("REPORT_MAKEUP_BATCH_DELAY_SECONDS") or os.getenv("CLOCKIN_MAKEUP_BATCH_DELAY_SECONDS") or str(DEFAULT_REPORT_MAKEUP_BATCH_DELAY_SECONDS)
+    raw = (
+        os.getenv("REPORT_MAKEUP_BATCH_DELAY_SECONDS")
+        or os.getenv("CLOCKIN_MAKEUP_BATCH_DELAY_SECONDS")
+        or str(DEFAULT_REPORT_MAKEUP_BATCH_DELAY_SECONDS)
+    )
     try:
         value = float(str(raw).strip())
     except (TypeError, ValueError):
@@ -315,7 +320,9 @@ def _sanitize_notification_settings_for_read(settings: Dict[str, Any]) -> Dict[s
     return {"smtp": normalize_smtp_settings(settings.get("smtp"))}
 
 
-def _save_notification_settings(session: Session, smtp_payload: Dict[str, Any], tenant_id: str = DEFAULT_TENANT_ID) -> Dict[str, Any]:
+def _save_notification_settings(
+    session: Session, smtp_payload: Dict[str, Any], tenant_id: str = DEFAULT_TENANT_ID
+) -> Dict[str, Any]:
     current = _get_notification_settings(session, tenant_id)
     smtp = normalize_smtp_settings(smtp_payload, current.get("smtp"))
     if not str(smtp.get("username") or "").strip():
@@ -331,12 +338,19 @@ def _save_notification_settings(session: Session, smtp_payload: Dict[str, Any], 
     return {"smtp": smtp}
 
 
-def _save_proxy_settings(session: Session, proxy_payload: Dict[str, Any], tenant_id: str = DEFAULT_TENANT_ID) -> Dict[str, Any]:
+def _save_proxy_settings(
+    session: Session, proxy_payload: Dict[str, Any], tenant_id: str = DEFAULT_TENANT_ID
+) -> Dict[str, Any]:
     proxy = normalize_proxy_settings(proxy_payload)
-    if proxy.get("enabled") and not str(proxy.get("apiUrl") or "").strip() and not str(proxy.get("proxyUrls") or "").strip():
+    if (
+        proxy.get("enabled")
+        and not str(proxy.get("apiUrl") or "").strip()
+        and not str(proxy.get("proxyUrls") or "").strip()
+    ):
         raise HTTPException(status_code=400, detail="启用代理时请填写动态代理接口或静态代理列表")
     upsert_setting(session, PROXY_SETTINGS_KEY, encode_proxy_settings(proxy), tenant_id)
     return proxy
+
 
 def _is_safe_outbound_url(url: str) -> bool:
     return is_safe_outbound_url(url, allow_private=env_flag("ALLOW_PRIVATE_AI_TEST"))
@@ -360,7 +374,11 @@ def _ai_audit_detail(config: ConfigManager, title: str, extra: Optional[Dict[str
 def _apply_global_ai_settings(config_data: Dict[str, Any], tenant_id: str) -> Dict[str, Any]:
     with Session(engine) as session:
         ai_settings = load_global_ai_settings(session, tenant_id)
-    if str(ai_settings.get("apiUrl") or "").strip() or str(ai_settings.get("apikey") or "").strip() or str(ai_settings.get("model") or "").strip():
+    if (
+        str(ai_settings.get("apiUrl") or "").strip()
+        or str(ai_settings.get("apikey") or "").strip()
+        or str(ai_settings.get("model") or "").strip()
+    ):
         config_data.setdefault("config", {})["ai"] = ai_settings
     return config_data
 
@@ -387,6 +405,7 @@ def _ensure_app_registration_allowed(session: Session, tenant_id: str) -> None:
     if settings.get("registration_enabled") is False:
         raise HTTPException(status_code=403, detail="App registration is disabled for this tenant")
 
+
 def _resolve_legacy_app_password_hash(user: User, current_hash: str | None = None) -> str:
     if user.app_password_hash:
         return str(user.app_password_hash)
@@ -400,6 +419,7 @@ def _resolve_legacy_app_password_hash(user: User, current_hash: str | None = Non
         return current_hash
     return hash_password(raw_password)
 
+
 def _sanitize_user_for_read(user: User) -> Dict[str, Any]:
     data = UserRead.model_validate(user).model_dump()
     try:
@@ -408,6 +428,7 @@ def _sanitize_user_for_read(user: User) -> Dict[str, Any]:
         data["password"] = ""
     data["pushNotifications"] = normalize_push_notifications(data.get("pushNotifications"))
     return data
+
 
 def _sanitize_user_for_self(user: User) -> Dict[str, Any]:
     data = UserRead.model_validate(user).model_dump()
@@ -453,6 +474,7 @@ def _ensure_remote_runtime(api_client: ApiClient, config: ConfigManager) -> None
         api_client.login()
     if runtime_plan_required(config.config):
         api_client.fetch_internship_plan()
+
 
 def _get_authed_app_user(*, session: Session, payload: dict) -> AppUser:
     sub = str(payload.get("sub") or "")
@@ -504,6 +526,7 @@ def _get_authed_app_user(*, session: Session, payload: dict) -> AppUser:
         raise HTTPException(status_code=403, detail="账号已被禁用")
     return app_user
 
+
 def _get_bound_task_user(*, session: Session, app_user: AppUser) -> User:
     if not app_user.bound_user_id:
         raise HTTPException(status_code=403, detail="请先绑定工学云账号")
@@ -514,6 +537,7 @@ def _get_bound_task_user(*, session: Session, app_user: AppUser) -> User:
         raise HTTPException(status_code=403, detail="Bound task user tenant mismatch")
     return user
 
+
 def _any_report_enabled(user: User) -> bool:
     rs = user.reportSettings if isinstance(user.reportSettings, dict) else {}
     for k in ["daily", "weekly", "monthly"]:
@@ -522,22 +546,27 @@ def _any_report_enabled(user: User) -> bool:
             return True
     return False
 
+
 class AppRegisterRequest(BaseModel):
     phone: str
     password: str
+
 
 class AppLoginRequest(BaseModel):
     phone: str
     password: str
 
+
 class AppReportSubmitRequest(BaseModel):
     content: str
     target_period: Optional[str] = None
+
 
 class AppMeResponse(BaseModel):
     app_phone: str
     bound: bool
     task_user: Optional[Dict[str, Any]] = None
+
 
 class AppRunRequest(BaseModel):
     task_type: Optional[str] = None
@@ -742,7 +771,9 @@ def _api_find_date_by_keys(data: Any, key_hints: List[str]) -> Optional[datetime
     return None
 
 
-def _api_report_period_range(config_data: Dict[str, Any], submitted_keys: set[str], report_type: str) -> tuple[datetime.datetime, datetime.datetime]:
+def _api_report_period_range(
+    config_data: Dict[str, Any], submitted_keys: set[str], report_type: str
+) -> tuple[datetime.datetime, datetime.datetime]:
     now = datetime.datetime.now()
     start = _api_find_date_by_keys(
         config_data.get("planInfo"),
@@ -779,7 +810,9 @@ def _api_report_period_range(config_data: Dict[str, Any], submitted_keys: set[st
     return start, end
 
 
-def _api_period_options(report_type: str, start_time: datetime.datetime, end_time: datetime.datetime) -> List[Dict[str, str]]:
+def _api_period_options(
+    report_type: str, start_time: datetime.datetime, end_time: datetime.datetime
+) -> List[Dict[str, str]]:
     options: List[Dict[str, str]] = []
     if report_type == "day":
         dt = end_time
@@ -810,7 +843,7 @@ def _api_period_options(report_type: str, start_time: datetime.datetime, end_tim
 
 
 def _clockin_schedule_weekdays(config_data: Dict[str, Any]) -> List[int]:
-    clock_in = ((config_data.get("config") or {}).get("clockIn") or {})
+    clock_in = (config_data.get("config") or {}).get("clockIn") or {}
     if not isinstance(clock_in, dict):
         return [1, 2, 3, 4, 5, 6, 7]
     schedule = clock_in.get("schedule") if isinstance(clock_in.get("schedule"), dict) else {}
@@ -830,7 +863,9 @@ def _clockin_schedule_weekdays(config_data: Dict[str, Any]) -> List[int]:
     return out
 
 
-def _clockin_period_range(config_data: Dict[str, Any], normalized_records: List[Dict[str, Any]]) -> tuple[datetime.date, datetime.date]:
+def _clockin_period_range(
+    config_data: Dict[str, Any], normalized_records: List[Dict[str, Any]]
+) -> tuple[datetime.date, datetime.date]:
     now = datetime.datetime.now()
     start = _api_find_date_by_keys(
         config_data.get("planInfo"),
@@ -840,7 +875,7 @@ def _clockin_period_range(config_data: Dict[str, Any], normalized_records: List[
         config_data.get("planInfo"),
         ["end", "finish", "practiceEnd", "practicefinish", "sxjs", "jssj", "结束"],
     )
-    schedule = (((config_data.get("config") or {}).get("clockIn") or {}).get("schedule") or {})
+    schedule = ((config_data.get("config") or {}).get("clockIn") or {}).get("schedule") or {}
     if not isinstance(schedule, dict):
         schedule = {}
     if not start:
@@ -1050,10 +1085,7 @@ def _start_clockin_preauthorization_for_user(
         "direct_url": direct_url,
         "browser_url": browser_url,
         "started_at": started_at.isoformat(),
-        "expires_at": (
-            started_at
-            + datetime.timedelta(seconds=REGISTRATION_TICKET_TTL_SECONDS)
-        ).isoformat(),
+        "expires_at": (started_at + datetime.timedelta(seconds=REGISTRATION_TICKET_TTL_SECONDS)).isoformat(),
     }
 
 
@@ -1103,7 +1135,9 @@ def _continue_alipay_clockin_for_user(
     return result, config_data
 
 
-def _makeup_clockin_for_user(user: User, target_dates: List[str], target_type: str) -> tuple[Dict[str, Any], Dict[str, Any]]:
+def _makeup_clockin_for_user(
+    user: User, target_dates: List[str], target_type: str
+) -> tuple[Dict[str, Any], Dict[str, Any]]:
     config_data = user_to_config(user)
     config = ConfigManager(config=config_data)
     api_client = ApiClient(config)
@@ -1131,7 +1165,9 @@ def _makeup_clockin_for_user(user: User, target_dates: List[str], target_type: s
     return result, config_data
 
 
-def _makeup_all_missing_clockin_for_user(user: User, target_type: str) -> tuple[Dict[str, Any], Dict[str, Any], List[str]]:
+def _makeup_all_missing_clockin_for_user(
+    user: User, target_type: str
+) -> tuple[Dict[str, Any], Dict[str, Any], List[str]]:
     missing = _get_missing_clockin_days_for_user(user)
     target_dates = [
         item.get("value")
@@ -1182,15 +1218,11 @@ def _get_missing_report_periods_for_user(user: User, report_key: str) -> Dict[st
     submitted = api_client.get_all_submitted_reports_info(report_type) or {}
     submitted_reports = submitted.get("data", []) if isinstance(submitted, dict) else []
     submitted_keys = {
-        key
-        for key in (_api_report_period_key(report, report_type) for report in submitted_reports)
-        if key
+        key for key in (_api_report_period_key(report, report_type) for report in submitted_reports) if key
     }
     start_time, end_time = _api_report_period_range(config_data, submitted_keys, report_type)
     options = [
-        item
-        for item in _api_period_options(report_type, start_time, end_time)
-        if item["value"] not in submitted_keys
+        item for item in _api_period_options(report_type, start_time, end_time) if item["value"] not in submitted_keys
     ]
     return {
         "ok": True,
@@ -1201,7 +1233,9 @@ def _get_missing_report_periods_for_user(user: User, report_key: str) -> Dict[st
     }
 
 
-def _same_api_report_period(report: Dict[str, Any], report_type: str, current_time: datetime.datetime, weeks_label: str) -> bool:
+def _same_api_report_period(
+    report: Dict[str, Any], report_type: str, current_time: datetime.datetime, weeks_label: str
+) -> bool:
     try:
         if report_type == "day":
             return _api_report_period_key(report, report_type) == current_time.strftime("%Y-%m-%d")
@@ -1231,10 +1265,16 @@ def _build_report_info(
 ) -> Dict[str, Any]:
     report_type = meta["report_type"]
     current_time = _parse_report_target_for_api(report_type, target_period)
-    submitted_data = submitted if isinstance(submitted, dict) else api_client.get_submitted_reports_info(report_type) or {}
+    submitted_data = (
+        submitted if isinstance(submitted, dict) else api_client.get_submitted_reports_info(report_type) or {}
+    )
     submitted_reports = submitted_data.get("data", []) if isinstance(submitted_data, dict) else []
     count = (submitted_data.get("flag", 0) if isinstance(submitted_data, dict) else 0) + 1
-    title = f"第{count}天日报" if report_type == "day" else (f"第{count}周周报" if report_type == "week" else f"第{count}月月报")
+    title = (
+        f"第{count}天日报"
+        if report_type == "day"
+        else (f"第{count}周周报" if report_type == "week" else f"第{count}月月报")
+    )
     weeks_label = f"第{count}周"
     if isinstance(submitted_reports, list):
         for report in submitted_reports:
@@ -1260,7 +1300,9 @@ def _build_report_info(
     return report_info
 
 
-def _generate_report_content_for_user(user: User, report_key: str, target_period: Optional[str], generate_content: bool = True) -> Dict[str, Any]:
+def _generate_report_content_for_user(
+    user: User, report_key: str, target_period: Optional[str], generate_content: bool = True
+) -> Dict[str, Any]:
     if not (str(user.phone or "").strip()) or not (str(user.password or "").strip()):
         raise HTTPException(status_code=400, detail="该用户未保存账号或密码，无法生成报告")
     meta = _get_report_meta(report_key)
@@ -1273,14 +1315,22 @@ def _generate_report_content_for_user(user: User, report_key: str, target_period
         ai_cfg = config.get_value("config.ai")
         if not isinstance(ai_cfg, dict):
             raise HTTPException(status_code=400, detail="未配置 AI 参数")
-        if not (str(ai_cfg.get("apikey") or "").strip()) or not (str(ai_cfg.get("apiUrl") or "").strip()) or not (str(ai_cfg.get("model") or "").strip()):
+        if (
+            not (str(ai_cfg.get("apikey") or "").strip())
+            or not (str(ai_cfg.get("apiUrl") or "").strip())
+            or not (str(ai_cfg.get("model") or "").strip())
+        ):
             raise HTTPException(status_code=400, detail="请先在 AI 设置中填写 API URL、API Key 和 Model")
         check_ai_generation_quota(tenant_id=user.tenant_id, user_id=user.id)
 
     _ensure_remote_runtime(api_client, config)
     submitted = api_client.get_submitted_reports_info(report_type) or {}
     count = (submitted.get("flag", 0) if isinstance(submitted, dict) else 0) + 1
-    title = f"第{count}天日报" if report_type == "day" else (f"第{count}周周报" if report_type == "week" else f"第{count}月月报")
+    title = (
+        f"第{count}天日报"
+        if report_type == "day"
+        else (f"第{count}周周报" if report_type == "week" else f"第{count}月月报")
+    )
     job_info = api_client.get_job_info()
     content = ""
     if generate_content:
@@ -1382,6 +1432,7 @@ def _makeup_all_reports_for_user(user: User, report_key: str) -> tuple[Dict[str,
     apply_execution_results_to_user(user, [result], latest_config_data)
     return result, latest_config_data, target_periods
 
+
 @router.post("/app/auth/register")
 def app_register(request: Request, response: Response, req: AppRegisterRequest):
     client_ip = get_client_ip(request)
@@ -1406,16 +1457,26 @@ def app_register(request: Request, response: Response, req: AppRegisterRequest):
         raise HTTPException(status_code=403, detail="App registration is disabled")
     with Session(engine) as session:
         _ensure_app_registration_allowed(session, tenant_id)
-        exists = session.exec(select(AppUser).where((AppUser.tenant_id == tenant_id) & (AppUser.phone == phone))).first()
+        exists = session.exec(
+            select(AppUser).where((AppUser.tenant_id == tenant_id) & (AppUser.phone == phone))
+        ).first()
         if exists:
             raise HTTPException(status_code=400, detail="该账号已注册")
-        legacy = session.exec(select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))).first()
+        legacy = session.exec(
+            select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))
+        ).first()
         if legacy and legacy.app_password_hash:
             raise HTTPException(status_code=400, detail="该账号已注册")
-        app_user = AppUser(tenant_id=tenant_id, phone=phone, password_hash=hash_password(password), enabled=True, bound_user_id=None)
+        app_user = AppUser(
+            tenant_id=tenant_id, phone=phone, password_hash=hash_password(password), enabled=True, bound_user_id=None
+        )
         session.add(app_user)
         session.flush()
-        session.add(AuditLog(tenant_id=tenant_id, actor=f"app:{app_user.id}", action="app.register", target_user_id=None, detail={}))
+        session.add(
+            AuditLog(
+                tenant_id=tenant_id, actor=f"app:{app_user.id}", action="app.register", target_user_id=None, detail={}
+            )
+        )
         session.commit()
         token = issue_token(
             subject=f"app:{app_user.id}",
@@ -1425,6 +1486,7 @@ def app_register(request: Request, response: Response, req: AppRegisterRequest):
         )
         set_auth_cookie(response, token, "user")
         return _login_payload(token, {"user_id": app_user.id, "phone": phone})
+
 
 @router.post("/app/auth/login")
 def app_login(request: Request, response: Response, req: AppLoginRequest):
@@ -1443,9 +1505,13 @@ def app_login(request: Request, response: Response, req: AppLoginRequest):
     )
     with Session(engine) as session:
         require_active_tenant(tenant_id, session=session)
-        app_user = session.exec(select(AppUser).where((AppUser.tenant_id == tenant_id) & (AppUser.phone == phone))).first()
+        app_user = session.exec(
+            select(AppUser).where((AppUser.tenant_id == tenant_id) & (AppUser.phone == phone))
+        ).first()
         if app_user:
-            legacy_user = session.exec(select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))).first()
+            legacy_user = session.exec(
+                select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))
+            ).first()
             if legacy_user and legacy_user.app_enabled is not True:
                 _record_login_failure(
                     session,
@@ -1478,7 +1544,9 @@ def app_login(request: Request, response: Response, req: AppLoginRequest):
                 client_ip=client_ip,
                 action="app.login.failed",
             )
-            legacy_password_hash = _resolve_legacy_app_password_hash(legacy_user, app_user.password_hash) if legacy_user else ""
+            legacy_password_hash = (
+                _resolve_legacy_app_password_hash(legacy_user, app_user.password_hash) if legacy_user else ""
+            )
             expected_password_hash = app_user.password_hash
             if legacy_user and legacy_user.app_enabled is True and legacy_password_hash:
                 expected_password_hash = legacy_password_hash
@@ -1508,12 +1576,22 @@ def app_login(request: Request, response: Response, req: AppLoginRequest):
                 token_version=app_user.token_version,
             )
             session.add(app_user)
-            session.add(AuditLog(tenant_id=app_user.tenant_id, actor=f"app:{app_user.id}", action="app.login", target_user_id=None, detail={}))
+            session.add(
+                AuditLog(
+                    tenant_id=app_user.tenant_id,
+                    actor=f"app:{app_user.id}",
+                    action="app.login",
+                    target_user_id=None,
+                    detail={},
+                )
+            )
             session.commit()
             set_auth_cookie(response, token, "user")
             return _login_payload(token, {"user_id": app_user.id, "phone": phone})
 
-        legacy_user = session.exec(select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))).first()
+        legacy_user = session.exec(
+            select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == phone))
+        ).first()
         legacy_password_hash = _resolve_legacy_app_password_hash(legacy_user) if legacy_user else ""
         if not legacy_user or legacy_user.app_enabled is not True or not legacy_password_hash:
             _record_login_failure(
@@ -1552,7 +1630,15 @@ def app_login(request: Request, response: Response, req: AppLoginRequest):
             tenant_id=app_user.tenant_id,
             token_version=app_user.token_version,
         )
-        session.add(AuditLog(tenant_id=tenant_id, actor=f"app:{app_user.id}", action="app.login", target_user_id=legacy_user.id, detail={"legacy": True}))
+        session.add(
+            AuditLog(
+                tenant_id=tenant_id,
+                actor=f"app:{app_user.id}",
+                action="app.login",
+                target_user_id=legacy_user.id,
+                detail={"legacy": True},
+            )
+        )
         session.commit()
         set_auth_cookie(response, token, "user")
         return _login_payload(token, {"user_id": app_user.id, "phone": phone})
@@ -1569,6 +1655,7 @@ def app_logout(
     clear_auth_cookie(response, "user")
     return {"ok": True}
 
+
 @router.get("/app/me")
 def app_me(*, session: Session = Depends(get_session), payload: dict = Depends(get_user)):
     app_user = _get_authed_app_user(session=session, payload=payload)
@@ -1580,6 +1667,7 @@ def app_me(*, session: Session = Depends(get_session), payload: dict = Depends(g
         return AppMeResponse(app_phone=app_user.phone, bound=False, task_user=None)
     return AppMeResponse(app_phone=app_user.phone, bound=True, task_user=_sanitize_user_for_self(user))
 
+
 class AppMeUpdateRequest(BaseModel):
     password: Optional[str] = None
     enable_clockin: Optional[bool] = None
@@ -1587,9 +1675,11 @@ class AppMeUpdateRequest(BaseModel):
     reportSettings: Optional[Dict[str, Any]] = None
     pushNotifications: Optional[List[Dict[str, Any]]] = None
 
+
 class AppBindRequest(BaseModel):
     task_phone: str
     task_password: str
+
 
 @router.post("/app/bind")
 def app_bind(
@@ -1634,13 +1724,13 @@ def app_bind(
             raise HTTPException(status_code=400, detail="工学云账号或密码错误")
 
     tenant_id = tenant_id_from_payload(payload)
-    user = session.exec(select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == task_phone))).first()
+    user = session.exec(
+        select(User).where(_tenant_filter(User.tenant_id, tenant_id) & (User.phone == task_phone))
+    ).first()
     if user:
         other = session.exec(
             select(AppUser).where(
-                (AppUser.tenant_id == tenant_id)
-                & (AppUser.bound_user_id == user.id)
-                & (AppUser.id != app_user.id)
+                (AppUser.tenant_id == tenant_id) & (AppUser.bound_user_id == user.id) & (AppUser.id != app_user.id)
             )
         ).first()
         if other:
@@ -1666,13 +1756,22 @@ def app_bind(
         sync_runtime_fields_to_user(user, cfg.config)
     session.add(app_user)
     session.add(user)
-    session.add(AuditLog(tenant_id=tenant_id, actor=str(payload.get("sub")), action="app.bind", target_user_id=user.id, detail={"task_phone": _mask_phone(task_phone)}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=str(payload.get("sub")),
+            action="app.bind",
+            target_user_id=user.id,
+            detail={"task_phone": _mask_phone(task_phone)},
+        )
+    )
     session.commit()
     session.refresh(user)
     remove_user_job(user.id)
     if user.enable_clockin or _any_report_enabled(user):
         add_user_job(user)
     return {"ok": True, "user_id": user.id}
+
 
 @router.get("/app/account-address")
 def app_account_address(
@@ -1685,7 +1784,7 @@ def app_account_address(
     user = _get_bound_task_user(session=session, app_user=app_user)
     client_ip = get_client_ip(request)
     _rate_limit(f"app_account_addr:{client_ip}:{user.id}", limit=3, per_seconds=60)
-    
+
     if not (str(user.phone or "").strip()) or not (str(user.password or "").strip()):
         raise HTTPException(status_code=400, detail="该用户未保存账号或密码，无法自动获取账号地址")
 
@@ -1749,6 +1848,7 @@ def app_account_address(
         "type": checkin.get("type"),
     }
 
+
 @router.patch("/app/me")
 def app_update_me(
     *,
@@ -1785,13 +1885,22 @@ def app_update_me(
         user.pushNotifications = normalize_push_notifications(req.pushNotifications, user.pushNotifications)
         changed.append("pushNotifications")
     session.add(user)
-    session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.user.update", target_user_id=user.id, detail={"fields": changed}))
+    session.add(
+        AuditLog(
+            tenant_id=user.tenant_id,
+            actor=str(payload.get("sub")),
+            action="app.user.update",
+            target_user_id=user.id,
+            detail={"fields": changed},
+        )
+    )
     session.commit()
     session.refresh(user)
     remove_user_job(user.id)
     if user.enable_clockin or _any_report_enabled(user):
         add_user_job(user)
     return _sanitize_user_for_self(user)
+
 
 @router.post("/app/run")
 def app_run(
@@ -1807,7 +1916,7 @@ def app_run(
     if _should_rate_limit_run_request(req):
         _rate_limit(f"app_run:{client_ip}:{user.id}", limit=3, per_seconds=60)
     config_data = user_to_config(user)
-    
+
     specific_task_type = req.task_type if req else None
     results = run_task_by_config(
         config_data,
@@ -1817,7 +1926,15 @@ def app_run(
         preauthorization_hooks=build_preauthorization_hooks(user, db_engine=engine),
     )
     status = apply_execution_results_to_user(user, results, config_data)
-    session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.user.run", target_user_id=user.id, detail={"status": status}))
+    session.add(
+        AuditLog(
+            tenant_id=user.tenant_id,
+            actor=str(payload.get("sub")),
+            action="app.user.run",
+            target_user_id=user.id,
+            detail={"status": status},
+        )
+    )
     session.add(user)
     session.commit()
     return {"results": results}
@@ -2066,7 +2183,15 @@ def app_clockin_makeup(
                 request_hash=request_hash,
                 response=response_payload,
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.clockin.makeup", target_user_id=user.id, detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=str(payload.get("sub")),
+                action="app.clockin.makeup",
+                target_user_id=user.id,
+                detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -2141,7 +2266,12 @@ def app_clockin_makeup_all(
                 return claimed_response
         result, config_data, target_dates = _makeup_all_missing_clockin_for_user(user, target_type)
         sync_runtime_fields_to_user(user, config_data)
-        response_payload = {"ok": result.get("status") != "fail", "result": result, "target_dates": target_dates, "target_type": target_type}
+        response_payload = {
+            "ok": result.get("status") != "fail",
+            "result": result,
+            "target_dates": target_dates,
+            "target_type": target_type,
+        }
         if idempotency_key:
             finalize_idempotency_record(
                 db_engine=engine,
@@ -2150,7 +2280,15 @@ def app_clockin_makeup_all(
                 request_hash=request_hash,
                 response=response_payload,
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.clockin.makeup_all", target_user_id=user.id, detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=str(payload.get("sub")),
+                action="app.clockin.makeup_all",
+                target_user_id=user.id,
+                detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -2272,15 +2410,29 @@ def app_makeup_all_reports(
     try:
         result, config_data, target_periods = _makeup_all_reports_for_user(user, report_key)
         sync_runtime_fields_to_user(user, config_data)
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.report.makeup_all", target_user_id=user.id, detail={"report_key": report_key, "target_periods": target_periods, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=str(payload.get("sub")),
+                action="app.report.makeup_all",
+                target_user_id=user.id,
+                detail={"report_key": report_key, "target_periods": target_periods, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
-        return {"ok": result.get("status") != "fail", "result": result, "target_periods": target_periods, "report_key": report_key}
+        return {
+            "ok": result.get("status") != "fail",
+            "result": result,
+            "target_periods": target_periods,
+            "report_key": report_key,
+        }
     except HTTPException:
         raise
     except Exception as e:
         session.rollback()
         raise HTTPException(status_code=400, detail=str(e) or "全部补交报告失败")
+
 
 @router.post("/app/reports/daily/generate")
 def app_generate_daily_report(
@@ -2316,15 +2468,23 @@ def app_generate_daily_report(
                 actor=str(payload.get("sub")),
                 action="app.report.daily.generate",
                 target_user_id=user.id,
-                detail=_ai_audit_detail(generated["config"], generated["title"], {"already_submitted": already_submitted}),
+                detail=_ai_audit_detail(
+                    generated["config"], generated["title"], {"already_submitted": already_submitted}
+                ),
             )
         )
         session.commit()
-        return {"ok": True, "title": generated["title"], "content": generated["content"], "already_submitted": already_submitted}
+        return {
+            "ok": True,
+            "title": generated["title"],
+            "content": generated["content"],
+            "already_submitted": already_submitted,
+        }
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e) or "生成日报失败")
+
 
 @router.post("/app/reports/daily/submit")
 def app_submit_daily_report(
@@ -2371,13 +2531,22 @@ def app_submit_daily_report(
         generated["api_client"].submit_report(report_info)
         sync_runtime_fields_to_user(user, generated["config_data"])
         session.add(user)
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=str(payload.get("sub")), action="app.report.daily.submit", target_user_id=user.id, detail={"title": title}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=str(payload.get("sub")),
+                action="app.report.daily.submit",
+                target_user_id=user.id,
+                detail={"title": title},
+            )
+        )
         session.commit()
         return {"ok": True, "title": title, "submitted_at": report_info["reportTime"]}
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e) or "提交日报失败")
+
 
 def _mask_phone(value: str) -> str:
     s = str(value or "").strip()
@@ -2388,6 +2557,7 @@ def _mask_phone(value: str) -> str:
         last4 = digits[-4:]
         return "********" + last4
     return "*" * max(1, len(digits))
+
 
 def _mask_number_like(value: Any) -> Any:
     if value is None:
@@ -2405,6 +2575,7 @@ def _mask_number_like(value: Any) -> Any:
     first = digits[0]
     masked_len = max(1, len(digits) - 1)
     return f"{sign}{first}{'*' * masked_len}"
+
 
 def _mask_address(value: Any) -> Any:
     if value is None:
@@ -2426,8 +2597,9 @@ def _mask_address(value: Any) -> Any:
         return f"{s[:prov_end]}·***"
     m3 = re.search(r"市", s)
     if m3:
-        return f"{s[:m3.end()]}·***"
+        return f"{s[: m3.end()]}·***"
     return "***"
+
 
 def _mask_clockin(clock_in: Dict[str, Any]) -> Dict[str, Any]:
     out = dict(clock_in)
@@ -2445,17 +2617,21 @@ def _mask_clockin(clock_in: Dict[str, Any]) -> Dict[str, Any]:
         out["location"] = loc
     return out
 
+
 class AiTestRequest(BaseModel):
     apiUrl: str
     apikey: str
     model: str
 
+
 class ReportSubmitRequest(BaseModel):
     content: str
     target_period: Optional[str] = None
 
+
 _GEOCODE_CACHE: "OrderedDict[tuple, tuple[float, Any]]" = OrderedDict()
 _GEOCODE_LOCK = threading.Lock()
+
 
 def _geocode_cache_get(key: tuple) -> Any:
     now = time.time()
@@ -2470,6 +2646,7 @@ def _geocode_cache_get(key: tuple) -> Any:
         _GEOCODE_CACHE.move_to_end(key)
         return value
 
+
 def _geocode_cache_set(key: tuple, value: Any, ttl_seconds: int = 3600, maxsize: int = 800) -> None:
     now = time.time()
     exp = now + int(ttl_seconds)
@@ -2478,6 +2655,7 @@ def _geocode_cache_set(key: tuple, value: Any, ttl_seconds: int = 3600, maxsize:
         _GEOCODE_CACHE.move_to_end(key)
         while len(_GEOCODE_CACHE) > int(maxsize):
             _GEOCODE_CACHE.popitem(last=False)
+
 
 def _geocode_service_config(provider_env: str, default_provider: str) -> tuple[str, str, str]:
     provider = (os.getenv(provider_env) or "").strip().lower() or default_provider
@@ -2497,8 +2675,10 @@ def _geocode_service_config(provider_env: str, default_provider: str) -> tuple[s
         return "osm", amap_key, baidu_key
     raise HTTPException(status_code=400, detail=f"不支持的地理编码服务: {provider}")
 
+
 def _geocode_search_provider_config() -> tuple[str, str, str]:
     return _geocode_service_config("GEOCODE_SEARCH_PROVIDER", "mapchaxun")
+
 
 def _geocode_provider_config() -> tuple[str, str, str]:
     amap_key = (os.getenv("AMAP_KEY") or "").strip()
@@ -2506,15 +2686,15 @@ def _geocode_provider_config() -> tuple[str, str, str]:
     default_provider = "baidu" if baidu_key else ("amap" if amap_key else "osm")
     return _geocode_service_config("GEOCODE_PROVIDER", default_provider)
 
+
 def _baidu_coord_types() -> tuple[str, str]:
     default = (os.getenv("BAIDU_MAP_COORD_TYPE") or "gcj02ll").strip() or "gcj02ll"
     input_type = (os.getenv("BAIDU_MAP_INPUT_COORD_TYPE") or default).strip() or default
     output_type = (
-        os.getenv("BAIDU_MAP_OUTPUT_COORD_TYPE")
-        or os.getenv("BAIDU_MAP_RETURN_COORD_TYPE")
-        or default
+        os.getenv("BAIDU_MAP_OUTPUT_COORD_TYPE") or os.getenv("BAIDU_MAP_RETURN_COORD_TYPE") or default
     ).strip() or default
     return input_type, output_type
+
 
 def _mapchaxun_location(data: Dict[str, Any]) -> tuple[float, float]:
     result = data.get("result") if isinstance(data.get("result"), dict) else {}
@@ -2530,6 +2710,7 @@ def _mapchaxun_location(data: Dict[str, Any]) -> tuple[float, float]:
         return float(lng_s), float(lat_s)
     raise ValueError("mapchaxun 未返回有效经纬度")
 
+
 def _mapchaxun_address(data: Dict[str, Any]) -> Dict[str, Any]:
     result = data.get("result") if isinstance(data.get("result"), dict) else {}
     result_addr = result.get("address_components") if isinstance(result.get("address_components"), dict) else {}
@@ -2538,6 +2719,7 @@ def _mapchaxun_address(data: Dict[str, Any]) -> Dict[str, Any]:
     if "district" in address and "county" not in address:
         address["county"] = address.get("district")
     return address
+
 
 def _rate_limit(key: str, limit: int, per_seconds: int, detail: Optional[str] = None) -> None:
     check_rate_limit(key, limit, per_seconds, detail)
@@ -2599,7 +2781,9 @@ def _reset_login_failure_state(account: Any) -> None:
         account.locked_until = None
 
 
-def _login_failure_detail(*, tenant_id: str, principal: str, client_ip: str, reason: str, account: Any = None) -> Dict[str, Any]:
+def _login_failure_detail(
+    *, tenant_id: str, principal: str, client_ip: str, reason: str, account: Any = None
+) -> Dict[str, Any]:
     detail = {
         "principal_hash": _rate_limit_principal_digest(tenant_id or DEFAULT_TENANT_ID, principal or ""),
         "client_ip": client_ip,
@@ -2647,7 +2831,9 @@ def _record_login_failure(
     session.commit()
 
 
-def _raise_if_login_locked(session: Session, account: Any, *, tenant_id: str, principal: str, client_ip: str, action: str) -> None:
+def _raise_if_login_locked(
+    session: Session, account: Any, *, tenant_id: str, principal: str, client_ip: str, action: str
+) -> None:
     if _login_locked_until(account) is None:
         return
     _record_login_failure(
@@ -2684,6 +2870,7 @@ def _ensure_clockin_schedule_defaults(user: User):
     if schedule.get("totalDays") and not schedule.get("startDate"):
         schedule["startDate"] = datetime.date.today().strftime("%Y-%m-%d")
 
+
 class LoginRequest(BaseModel):
     username: str
     password: str
@@ -2707,6 +2894,7 @@ class AiSettingsUpdateRequest(BaseModel):
 
 class AiSettingsTestRequest(BaseModel):
     ai: Optional[Dict[str, Any]] = None
+
 
 @router.post("/auth/login")
 def admin_login(request: Request, response: Response, req: LoginRequest):
@@ -2763,7 +2951,15 @@ def admin_login(request: Request, response: Response, req: LoginRequest):
         role = user.role or "viewer"
         token = issue_token(subject=username, role=role, tenant_id=user.tenant_id, token_version=user.token_version)
         session.add(user)
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=username, action="auth.login", target_user_id=None, detail={"role": role}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=username,
+                action="auth.login",
+                target_user_id=None,
+                detail={"role": role},
+            )
+        )
         session.commit()
         set_auth_cookie(response, token, role)
         return _login_payload(token, {"role": role, "username": username})
@@ -2790,11 +2986,13 @@ def admin_logout(
     clear_auth_cookie(response, "admin")
     return {"ok": True}
 
+
 class AuditLogPageResponse(BaseModel):
     items: List[Dict[str, Any]]
     total: int
     page: int
     pageSize: int
+
 
 @router.get("/audit-logs/page", response_model=AuditLogPageResponse)
 def read_audit_logs_page(
@@ -2811,9 +3009,7 @@ def read_audit_logs_page(
         qq = q.strip()
         stmt = stmt.where((AuditLog.actor.contains(qq)) | (AuditLog.action.contains(qq)))
     total = session.exec(select(func.count()).select_from(stmt.subquery())).one()
-    rows = session.exec(
-        stmt.order_by(AuditLog.id.desc()).offset((page - 1) * pageSize).limit(pageSize)
-    ).all()
+    rows = session.exec(stmt.order_by(AuditLog.id.desc()).offset((page - 1) * pageSize).limit(pageSize)).all()
     items = [
         {
             "id": r.id,
@@ -2982,17 +3178,21 @@ def test_ai_settings(
     ai_settings = validate_ai_settings(merge_ai_settings(payload, current))
     return _run_ai_connectivity_test(request, ai_settings)
 
+
 class AdminUserCreateRequest(BaseModel):
     username: str
     password: str
     role: str = "viewer"
 
+
 class AdminUserUpdateRequest(BaseModel):
     role: Optional[str] = None
     enabled: Optional[bool] = None
 
+
 class AdminUserResetPasswordRequest(BaseModel):
     password: str
+
 
 class AdminUserPageResponse(BaseModel):
     items: List[Dict[str, Any]]
@@ -3026,9 +3226,7 @@ def read_admin_users_page(
         qq = q.strip()
         stmt = stmt.where(AdminUser.username.contains(qq))
     total = session.exec(select(func.count()).select_from(stmt.subquery())).one()
-    rows = session.exec(
-        stmt.order_by(AdminUser.id.desc()).offset((page - 1) * pageSize).limit(pageSize)
-    ).all()
+    rows = session.exec(stmt.order_by(AdminUser.id.desc()).offset((page - 1) * pageSize).limit(pageSize)).all()
     items = [
         {
             "id": r.id,
@@ -3040,6 +3238,7 @@ def read_admin_users_page(
         for r in rows
     ]
     return {"items": items, "total": total, "page": page, "pageSize": pageSize}
+
 
 @router.post("/admin-users")
 def create_admin_user(
@@ -3087,6 +3286,7 @@ def create_admin_user(
         "enabled": user.enabled,
     }
 
+
 @router.patch("/admin-users/{admin_user_id}")
 def update_admin_user(
     *,
@@ -3108,11 +3308,7 @@ def update_admin_user(
             enabled_admins = session.exec(
                 select(func.count())
                 .select_from(AdminUser)
-                .where(
-                    (AdminUser.tenant_id == tenant_id)
-                    & (AdminUser.role == "admin")
-                    & (AdminUser.enabled.is_(True))
-                )
+                .where((AdminUser.tenant_id == tenant_id) & (AdminUser.role == "admin") & (AdminUser.enabled.is_(True)))
             ).one()
             if enabled_admins <= 1 and user.enabled is True:
                 raise HTTPException(status_code=400, detail="至少保留一个启用的管理员")
@@ -3126,11 +3322,7 @@ def update_admin_user(
             enabled_admins = session.exec(
                 select(func.count())
                 .select_from(AdminUser)
-                .where(
-                    (AdminUser.tenant_id == tenant_id)
-                    & (AdminUser.role == "admin")
-                    & (AdminUser.enabled.is_(True))
-                )
+                .where((AdminUser.tenant_id == tenant_id) & (AdminUser.role == "admin") & (AdminUser.enabled.is_(True)))
             ).one()
             if enabled_admins <= 1:
                 raise HTTPException(status_code=400, detail="至少保留一个启用的管理员")
@@ -3139,9 +3331,18 @@ def update_admin_user(
             user.token_version = int(user.token_version or 0) + 1
         changed.append("enabled")
     session.add(user)
-    session.add(AuditLog(tenant_id=tenant_id, actor=admin.get("sub"), action="admin_user.update", target_user_id=None, detail={"id": admin_user_id, "fields": changed}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=admin.get("sub"),
+            action="admin_user.update",
+            target_user_id=None,
+            detail={"id": admin_user_id, "fields": changed},
+        )
+    )
     session.commit()
     return {"ok": True}
+
 
 @router.post("/admin-users/{admin_user_id}/reset-password")
 def reset_admin_user_password(
@@ -3164,12 +3365,23 @@ def reset_admin_user_password(
     user.password_hash = hash_password(password)
     user.token_version = int(user.token_version or 0) + 1
     session.add(user)
-    session.add(AuditLog(tenant_id=tenant_id, actor=admin.get("sub"), action="admin_user.reset_password", target_user_id=None, detail={"id": admin_user_id, "username": user.username}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=admin.get("sub"),
+            action="admin_user.reset_password",
+            target_user_id=None,
+            detail={"id": admin_user_id, "username": user.username},
+        )
+    )
     session.commit()
     return {"ok": True}
 
+
 @router.post("/users", response_model=UserRead)
-def create_user(*, session: Session = Depends(get_session), user: UserCreate, operator: dict = Depends(require_users_write)):
+def create_user(
+    *, session: Session = Depends(get_session), user: UserCreate, operator: dict = Depends(require_users_write)
+):
     db_user = User.model_validate(user)
     db_user.tenant_id = tenant_id_from_payload(operator)
     db_user.password = encrypt_secret(db_user.password)
@@ -3178,12 +3390,21 @@ def create_user(*, session: Session = Depends(get_session), user: UserCreate, op
     _ensure_clockin_schedule_defaults(db_user)
     session.add(db_user)
     session.flush()
-    session.add(AuditLog(tenant_id=db_user.tenant_id, actor=operator.get("sub"), action="user.create", target_user_id=db_user.id, detail={"phone": db_user.phone}))
+    session.add(
+        AuditLog(
+            tenant_id=db_user.tenant_id,
+            actor=operator.get("sub"),
+            action="user.create",
+            target_user_id=db_user.id,
+            detail={"phone": db_user.phone},
+        )
+    )
     session.commit()
     session.refresh(db_user)
     if db_user.enable_clockin or _any_report_enabled(db_user):
         add_user_job(db_user)
     return _sanitize_user_for_read(db_user)
+
 
 @router.get("/users", response_model=List[UserRead])
 def read_users(
@@ -3203,12 +3424,14 @@ def read_users(
     ).all()
     return [_sanitize_user_for_read(u) for u in users]
 
+
 class UserPageResponse(BaseModel):
     items: List[UserListRead]
     total: int
     page: int
     pageSize: int
     q: Optional[str] = None
+
 
 @router.get("/users/page", response_model=UserPageResponse)
 def read_users_page(
@@ -3223,7 +3446,11 @@ def read_users_page(
     cond = None
     if q:
         qq = q.strip()
-        cond = ((User.phone.contains(qq)) | (func.coalesce(User.remark, "").contains(qq))) & (User.deleted_at.is_(None)) & _tenant_filter(User.tenant_id, tenant_id)
+        cond = (
+            ((User.phone.contains(qq)) | (func.coalesce(User.remark, "").contains(qq)))
+            & (User.deleted_at.is_(None))
+            & _tenant_filter(User.tenant_id, tenant_id)
+        )
     else:
         cond = (User.deleted_at.is_(None)) & _tenant_filter(User.tenant_id, tenant_id)
 
@@ -3241,9 +3468,7 @@ def read_users_page(
         User.logs,
     )
     stmt = stmt.where(cond)
-    rows = session.exec(
-        stmt.order_by(User.id.desc()).offset((page - 1) * pageSize).limit(pageSize)
-    ).all()
+    rows = session.exec(stmt.order_by(User.id.desc()).offset((page - 1) * pageSize).limit(pageSize)).all()
     items = [
         UserListRead(
             id=r.id,
@@ -3258,6 +3483,7 @@ def read_users_page(
     ]
     return {"items": items, "total": total, "page": page, "pageSize": pageSize, "q": q}
 
+
 @router.get("/users/{user_id}", response_model=UserRead)
 def read_user(*, session: Session = Depends(get_session), user_id: int, viewer: dict = Depends(require_users_read)):
     user = _get_active_user_for_payload(session, user_id, viewer)
@@ -3265,12 +3491,16 @@ def read_user(*, session: Session = Depends(get_session), user_id: int, viewer: 
         raise HTTPException(status_code=404, detail="User not found")
     return _sanitize_user_for_read(user)
 
+
 @router.get("/users/{user_id}/execution")
-def read_user_execution(*, session: Session = Depends(get_session), user_id: int, viewer: dict = Depends(require_users_read)):
+def read_user_execution(
+    *, session: Session = Depends(get_session), user_id: int, viewer: dict = Depends(require_users_read)
+):
     user = _get_active_user_for_payload(session, user_id, viewer)
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return {"results": user.last_execution_result or []}
+
 
 @router.get("/users/{user_id}/job-info")
 def read_user_job_info(
@@ -3486,7 +3716,15 @@ def makeup_user_clockin(
                 request_hash=request_hash,
                 response=response_payload,
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=operator.get("sub"), action="user.clockin.makeup", target_user_id=user_id, detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=operator.get("sub"),
+                action="user.clockin.makeup",
+                target_user_id=user_id,
+                detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -3561,7 +3799,12 @@ def makeup_all_user_clockin(
                 return claimed_response
         result, config_data, target_dates = _makeup_all_missing_clockin_for_user(user, target_type)
         sync_runtime_fields_to_user(user, config_data)
-        response_payload = {"ok": result.get("status") != "fail", "result": result, "target_dates": target_dates, "target_type": target_type}
+        response_payload = {
+            "ok": result.get("status") != "fail",
+            "result": result,
+            "target_dates": target_dates,
+            "target_type": target_type,
+        }
         if idempotency_key:
             finalize_idempotency_record(
                 db_engine=engine,
@@ -3570,7 +3813,15 @@ def makeup_all_user_clockin(
                 request_hash=request_hash,
                 response=response_payload,
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=operator.get("sub"), action="user.clockin.makeup_all", target_user_id=user_id, detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=operator.get("sub"),
+                action="user.clockin.makeup_all",
+                target_user_id=user_id,
+                detail={"target_dates": target_dates, "target_type": target_type, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -3592,8 +3843,15 @@ def makeup_all_user_clockin(
                 logger.debug("failed to finalize idempotency state", exc_info=True)
         raise HTTPException(status_code=400, detail=str(e) or "全部补卡失败")
 
+
 @router.patch("/users/{user_id}", response_model=UserRead)
-def update_user(*, session: Session = Depends(get_session), user_id: int, user_update: UserUpdate, operator: dict = Depends(require_users_write)):
+def update_user(
+    *,
+    session: Session = Depends(get_session),
+    user_id: int,
+    user_update: UserUpdate,
+    operator: dict = Depends(require_users_write),
+):
     db_user = _get_active_user_for_payload(session, user_id, operator)
 
     user_data = user_update.dict(exclude_unset=True)
@@ -3610,7 +3868,15 @@ def update_user(*, session: Session = Depends(get_session), user_id: int, user_u
     _ensure_clockin_schedule_defaults(db_user)
 
     session.add(db_user)
-    session.add(AuditLog(tenant_id=db_user.tenant_id, actor=operator.get("sub"), action="user.update", target_user_id=user_id, detail={"fields": list(user_data.keys())}))
+    session.add(
+        AuditLog(
+            tenant_id=db_user.tenant_id,
+            actor=operator.get("sub"),
+            action="user.update",
+            target_user_id=user_id,
+            detail={"fields": list(user_data.keys())},
+        )
+    )
     session.commit()
     session.refresh(db_user)
 
@@ -3619,6 +3885,7 @@ def update_user(*, session: Session = Depends(get_session), user_id: int, user_u
         add_user_job(db_user)
 
     return _sanitize_user_for_read(db_user)
+
 
 @router.delete("/users/{user_id}")
 def delete_user(*, session: Session = Depends(get_session), user_id: int, admin: dict = Depends(require_users_delete)):
@@ -3635,9 +3902,18 @@ def delete_user(*, session: Session = Depends(get_session), user_id: int, admin:
         app_user.token_version = int(app_user.token_version or 0) + 1
         session.add(app_user)
     session.add(user)
-    session.add(AuditLog(tenant_id=user.tenant_id, actor=admin.get("sub"), action="user.soft_delete", target_user_id=user_id, detail={}))
+    session.add(
+        AuditLog(
+            tenant_id=user.tenant_id,
+            actor=admin.get("sub"),
+            action="user.soft_delete",
+            target_user_id=user_id,
+            detail={},
+        )
+    )
     session.commit()
     return {"ok": True}
+
 
 @router.post("/users/{user_id}/run")
 def run_user_task(
@@ -3708,7 +3984,15 @@ def run_user_task(
                 request_hash=request_hash,
                 response={"results": sanitize_execution_results(results)},
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=operator.get("sub"), action="user.run", target_user_id=user_id, detail={"status": status}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=operator.get("sub"),
+                action="user.run",
+                target_user_id=user_id,
+                detail={"status": status},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -3887,6 +4171,7 @@ class BatchRunRequest(BaseModel):
     ids: List[int]
     concurrency: int = 5
 
+
 @router.post("/users/run/batch")
 def run_users_batch(*, request: Request, req: BatchRunRequest, operator: dict = Depends(require_batch_manage)):
     client_ip = get_client_ip(request)
@@ -3938,16 +4223,28 @@ def run_users_batch(*, request: Request, req: BatchRunRequest, operator: dict = 
             active_jobs = session.exec(
                 select(func.count())
                 .select_from(BatchJob)
-                .where(_tenant_filter(BatchJob.tenant_id, tenant_id) & (BatchJob.status.in_(["queued", "running", "paused"])))
+                .where(
+                    _tenant_filter(BatchJob.tenant_id, tenant_id)
+                    & (BatchJob.status.in_(["queued", "running", "paused"]))
+                )
             ).one()
             if int(active_jobs or 0) >= active_limit:
                 raise HTTPException(status_code=429, detail="Too many active batch jobs for this tenant")
             valid_ids = session.exec(
-                select(User.id).where(_tenant_filter(User.tenant_id, tenant_id) & (User.deleted_at.is_(None)) & (User.id.in_(ids)))
+                select(User.id).where(
+                    _tenant_filter(User.tenant_id, tenant_id) & (User.deleted_at.is_(None)) & (User.id.in_(ids))
+                )
             ).all()
             if len(valid_ids) != len(set(ids)):
                 raise HTTPException(status_code=404, detail="User not found")
-            job = BatchJob(tenant_id=tenant_id, created_by=operator.get("sub"), total=len(ids), concurrency=concurrency, user_ids=ids, status="queued")
+            job = BatchJob(
+                tenant_id=tenant_id,
+                created_by=operator.get("sub"),
+                total=len(ids),
+                concurrency=concurrency,
+                user_ids=ids,
+                status="queued",
+            )
             session.add(job)
             session.flush()
             items = [BatchJobItem(tenant_id=tenant_id, job_id=job.id, user_id=uid, status="queued") for uid in ids]
@@ -3961,7 +4258,15 @@ def run_users_batch(*, request: Request, req: BatchRunRequest, operator: dict = 
                     request_hash=request_hash,
                     response=response_payload,
                 )
-            session.add(AuditLog(tenant_id=tenant_id, actor=operator.get("sub"), action="batch.enqueue", target_user_id=None, detail={"job_id": job.id, "total": len(ids), "concurrency": concurrency}))
+            session.add(
+                AuditLog(
+                    tenant_id=tenant_id,
+                    actor=operator.get("sub"),
+                    action="batch.enqueue",
+                    target_user_id=None,
+                    detail={"job_id": job.id, "total": len(ids), "concurrency": concurrency},
+                )
+            )
             session.commit()
             return response_payload
         except Exception as exc:
@@ -3980,10 +4285,15 @@ def run_users_batch(*, request: Request, req: BatchRunRequest, operator: dict = 
                     logger.debug("failed to finalize idempotency state", exc_info=True)
             raise
 
+
 @router.get("/batch-jobs/{job_id}")
-def read_batch_job(*, session: Session = Depends(get_session), job_id: int = 0, viewer: dict = Depends(require_batch_read)):
+def read_batch_job(
+    *, session: Session = Depends(get_session), job_id: int = 0, viewer: dict = Depends(require_batch_read)
+):
     tenant_id = tenant_id_from_payload(viewer)
-    job = session.exec(select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))).first()
+    job = session.exec(
+        select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))
+    ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     status_counts = get_batch_job_item_status_counts(session, job_id, ["running", "queued", "fail"])
@@ -4007,16 +4317,24 @@ def read_batch_job(*, session: Session = Depends(get_session), job_id: int = 0, 
         "queued": int(status_counts.get("queued", 0)),
         "failed": int(status_counts.get("fail", 0)),
         "last_errors": [
-            {"user_id": row.user_id, "message": row.error or "Fail", "ts": (row.finished_at.isoformat() if row.finished_at else None)}
+            {
+                "user_id": row.user_id,
+                "message": row.error or "Fail",
+                "ts": (row.finished_at.isoformat() if row.finished_at else None),
+            }
             for row in last_errors
         ],
     }
 
 
 @router.post("/batch-jobs/{job_id}/retry-failed")
-def retry_failed_batch_job_items(*, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)):
+def retry_failed_batch_job_items(
+    *, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)
+):
     tenant_id = tenant_id_from_payload(operator)
-    job = session.exec(select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))).first()
+    job = session.exec(
+        select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))
+    ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     if job.cancel_requested or str(job.status or "").lower() == "canceled":
@@ -4044,7 +4362,9 @@ def retry_failed_batch_job_items(*, session: Session = Depends(get_session), job
         requeued += 1
 
     running_count = session.exec(
-        select(func.count()).select_from(BatchJobItem).where((BatchJobItem.job_id == job_id) & (BatchJobItem.status == "running"))
+        select(func.count())
+        .select_from(BatchJobItem)
+        .where((BatchJobItem.job_id == job_id) & (BatchJobItem.status == "running"))
     ).one()
     job.completed = max(0, int(job.completed or 0) - requeued)
     job.fail = max(0, int(job.fail or 0) - requeued)
@@ -4068,43 +4388,83 @@ def retry_failed_batch_job_items(*, session: Session = Depends(get_session), job
     session.commit()
     return {"ok": True, "job_id": job.id, "requeued": requeued, "status": job.status}
 
+
 @router.post("/batch-jobs/{job_id}/pause")
-def pause_batch_job(*, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)):
+def pause_batch_job(
+    *, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)
+):
     tenant_id = tenant_id_from_payload(operator)
-    job = session.exec(select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))).first()
+    job = session.exec(
+        select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))
+    ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     job.paused = True
     session.add(job)
-    session.add(AuditLog(tenant_id=tenant_id, actor=operator.get("sub"), action="batch.pause", target_user_id=None, detail={"job_id": job_id}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=operator.get("sub"),
+            action="batch.pause",
+            target_user_id=None,
+            detail={"job_id": job_id},
+        )
+    )
     session.commit()
     return {"ok": True}
 
+
 @router.post("/batch-jobs/{job_id}/resume")
-def resume_batch_job(*, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)):
+def resume_batch_job(
+    *, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)
+):
     tenant_id = tenant_id_from_payload(operator)
-    job = session.exec(select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))).first()
+    job = session.exec(
+        select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))
+    ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     job.paused = False
     if job.status in ["paused", "queued"]:
         job.status = "queued"
     session.add(job)
-    session.add(AuditLog(tenant_id=tenant_id, actor=operator.get("sub"), action="batch.resume", target_user_id=None, detail={"job_id": job_id}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=operator.get("sub"),
+            action="batch.resume",
+            target_user_id=None,
+            detail={"job_id": job_id},
+        )
+    )
     session.commit()
     return {"ok": True}
 
+
 @router.post("/batch-jobs/{job_id}/cancel")
-def cancel_batch_job(*, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)):
+def cancel_batch_job(
+    *, session: Session = Depends(get_session), job_id: int, operator: dict = Depends(require_batch_manage)
+):
     tenant_id = tenant_id_from_payload(operator)
-    job = session.exec(select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))).first()
+    job = session.exec(
+        select(BatchJob).where((BatchJob.id == job_id) & _tenant_filter(BatchJob.tenant_id, tenant_id))
+    ).first()
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
     job.cancel_requested = True
     session.add(job)
-    session.add(AuditLog(tenant_id=tenant_id, actor=operator.get("sub"), action="batch.cancel", target_user_id=None, detail={"job_id": job_id}))
+    session.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor=operator.get("sub"),
+            action="batch.cancel",
+            target_user_id=None,
+            detail={"job_id": job_id},
+        )
+    )
     session.commit()
     return {"ok": True}
+
 
 def _run_ai_connectivity_test(request: Request, ai_settings: Dict[str, Any]) -> Dict[str, Any]:
     client_ip = get_client_ip(request)
@@ -4115,7 +4475,9 @@ def _run_ai_connectivity_test(request: Request, ai_settings: Dict[str, Any]) -> 
     if not api_url or not api_key or not model:
         raise HTTPException(status_code=400, detail="请填写 API URL、API Key 和 Model")
     base = api_url.rstrip("/")
-    endpoint = urljoin(base + "/", "chat/completions") if base.endswith("/v1") else urljoin(base + "/", "v1/chat/completions")
+    endpoint = (
+        urljoin(base + "/", "chat/completions") if base.endswith("/v1") else urljoin(base + "/", "v1/chat/completions")
+    )
     if not _is_safe_outbound_url(endpoint):
         raise HTTPException(status_code=400, detail="AI API URL 不安全（仅允许 https 且禁止内网/本机地址）")
     headers = {"Authorization": f"Bearer {api_key}"}
@@ -4136,11 +4498,7 @@ def _run_ai_connectivity_test(request: Request, ai_settings: Dict[str, Any]) -> 
                 err = {"error": resp.text}
             raise HTTPException(status_code=502, detail=f"AI 接口返回错误: {resp.status_code} {err}")
         data = resp.json()
-        content = (
-            (data.get("choices") or [{}])[0].get("message", {}).get("content")
-            if isinstance(data, dict)
-            else None
-        )
+        content = (data.get("choices") or [{}])[0].get("message", {}).get("content") if isinstance(data, dict) else None
         return {"ok": True, "latency_ms": latency_ms, "reply": content}
     except HTTPException:
         raise
@@ -4289,7 +4647,12 @@ def makeup_all_reports_manual(
                 return claimed_response
         result, config_data, target_periods = _makeup_all_reports_for_user(user, report_key)
         sync_runtime_fields_to_user(user, config_data)
-        response_payload = {"ok": result.get("status") != "fail", "result": result, "target_periods": target_periods, "report_key": report_key}
+        response_payload = {
+            "ok": result.get("status") != "fail",
+            "result": result,
+            "target_periods": target_periods,
+            "report_key": report_key,
+        }
         if idempotency_key:
             finalize_idempotency_record(
                 db_engine=engine,
@@ -4298,7 +4661,15 @@ def makeup_all_reports_manual(
                 request_hash=request_hash,
                 response=response_payload,
             )
-        session.add(AuditLog(tenant_id=user.tenant_id, actor=operator.get("sub"), action="user.report.makeup_all", target_user_id=user_id, detail={"report_key": report_key, "target_periods": target_periods, "status": result.get("status")}))
+        session.add(
+            AuditLog(
+                tenant_id=user.tenant_id,
+                actor=operator.get("sub"),
+                action="user.report.makeup_all",
+                target_user_id=user_id,
+                detail={"report_key": report_key, "target_periods": target_periods, "status": result.get("status")},
+            )
+        )
         session.add(user)
         session.commit()
         return response_payload
@@ -4358,11 +4729,18 @@ def generate_daily_report(
                 actor=operator.get("sub"),
                 action="user.report.daily.generate",
                 target_user_id=user_id,
-                detail=_ai_audit_detail(generated["config"], generated["title"], {"already_submitted": already_submitted}),
+                detail=_ai_audit_detail(
+                    generated["config"], generated["title"], {"already_submitted": already_submitted}
+                ),
             )
         )
         session.commit()
-        return {"ok": True, "title": generated["title"], "content": generated["content"], "already_submitted": already_submitted}
+        return {
+            "ok": True,
+            "title": generated["title"],
+            "content": generated["content"],
+            "already_submitted": already_submitted,
+        }
     except HTTPException:
         raise
     except Exception as e:
@@ -4426,7 +4804,9 @@ def submit_daily_report_manual(
 
 
 @router.get("/geocode/search")
-def geocode_search(q: str = Query(..., min_length=1, max_length=200), operator: dict = Depends(require_geocode_search_access)):
+def geocode_search(
+    q: str = Query(..., min_length=1, max_length=200), operator: dict = Depends(require_geocode_search_access)
+):
     provider, amap_key, baidu_key = _geocode_search_provider_config()
     baidu_output_coord_type = ""
     if provider == "baidu":
@@ -4590,13 +4970,17 @@ def geocode_reverse(
     if provider == "baidu":
         baidu_input_coord_type, baidu_output_coord_type = _baidu_coord_types()
     cache_key = (
-        "reverse",
-        provider,
-        baidu_input_coord_type,
-        baidu_output_coord_type,
-        round(float(lat), 6),
-        round(float(lon), 6),
-    ) if provider == "baidu" else ("reverse", provider, round(float(lat), 6), round(float(lon), 6))
+        (
+            "reverse",
+            provider,
+            baidu_input_coord_type,
+            baidu_output_coord_type,
+            round(float(lat), 6),
+            round(float(lon), 6),
+        )
+        if provider == "baidu"
+        else ("reverse", provider, round(float(lat), 6), round(float(lon), 6))
+    )
     cached = _geocode_cache_get(cache_key)
     if cached is not None:
         return cached
@@ -4674,7 +5058,9 @@ def geocode_reverse(
                 city = ""
             district = comp.get("district") or ""
             township = comp.get("township") or ""
-            neighborhood = (comp.get("neighborhood") or {}).get("name") if isinstance(comp.get("neighborhood"), dict) else ""
+            neighborhood = (
+                (comp.get("neighborhood") or {}).get("name") if isinstance(comp.get("neighborhood"), dict) else ""
+            )
             building = (comp.get("building") or {}).get("name") if isinstance(comp.get("building"), dict) else ""
             name = building or neighborhood or township or district or city or province or ""
             out = {

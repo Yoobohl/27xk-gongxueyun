@@ -32,11 +32,7 @@ def _getaddrinfo_with_context_pin(query_host, query_port, *args, **kwargs):
             query_port_int = int(query_port or pinned_port)
         except Exception:
             query_port_int = pinned_port
-        if (
-            str(query_host or "").strip().lower() == pinned_host
-            and query_port_int == pinned_port
-            and pinned_infos
-        ):
+        if str(query_host or "").strip().lower() == pinned_host and query_port_int == pinned_port and pinned_infos:
             return list(pinned_infos)
     return _ORIGINAL_GETADDRINFO(query_host, query_port, *args, **kwargs)
 
@@ -60,6 +56,7 @@ def _patched_getaddrinfo():
             if _GETADDRINFO_PATCH_DEPTH == 0 and _GETADDRINFO_PATCH_PREVIOUS is not None:
                 socket.getaddrinfo = _GETADDRINFO_PATCH_PREVIOUS
                 _GETADDRINFO_PATCH_PREVIOUS = None
+
 
 def _resolve_chat_completions_url(api_base_url: str) -> str:
     base = (api_base_url or "").strip().rstrip("/")
@@ -186,12 +183,14 @@ def _validate_ai_endpoint_policy(api_url: str) -> Dict[str, Any]:
     detail["_resolved_infos"] = resolved_infos
     return detail
 
+
 def _clamp_int(value: Any, default: int, min_value: int, max_value: int) -> int:
     try:
         v = int(value)
     except Exception:
         v = default
     return max(min_value, min(max_value, v))
+
 
 def _truncate_to_chars(text: str, max_chars: int) -> str:
     if not text:
@@ -291,40 +290,34 @@ def generate_article(
         f"根据给出的历史日报生成周报，周报生成月报，如果是给出的周报生成周报则不能出现重复内容"
         f"文章需与职位描述相关，并使用以下模板："
         "\n\n模板：\n实习地点：xxxx\n\n工作内容：\n\nxxxxxx\n\n工作总结：\n\nxxxxxx\n\n"
-        "遇到问题：\n\nxxxxxx\n\n自我评价：\n\nxxxxxx")
+        "遇到问题：\n\nxxxxxx\n\n自我评价：\n\nxxxxxx"
+    )
 
     # 提取公司信息，保证对象安全
     system_prompt = f"Prompt-Version: {get_ai_prompt_version()}\n" + system_prompt
     company_info = job_info.get("practiceCompanyEntity", {}) or {}
-    majorName = config.get_value('userInfo.orgJson.majorName')
+    majorName = config.get_value("userInfo.orgJson.majorName")
     data = {
-        "model":
-        api_model,
+        "model": api_model,
         "messages": [
+            {"role": "system", "content": system_prompt},
             {
-                "role": "system",
-                "content": system_prompt
-            },
-            {
-                "role":
-                "user",
-                "content":
-                (f"相关资料：报告标题：{title}，"
-                 f"学生专业：{majorName}; "
-                 f"工作地点：{job_info.get('jobAddress', '未知')}; "
-                 f"公司名：{company_info.get('companyName', '未知')}; "
-                 f"岗位职责：{job_info.get('quartersIntroduce', '未提供')}; "
-                 f"公司所属行业：{company_info.get('tradeValue', '未提供')}"),
+                "role": "user",
+                "content": (
+                    f"相关资料：报告标题：{title}，"
+                    f"学生专业：{majorName}; "
+                    f"工作地点：{job_info.get('jobAddress', '未知')}; "
+                    f"公司名：{company_info.get('companyName', '未知')}; "
+                    f"岗位职责：{job_info.get('quartersIntroduce', '未提供')}; "
+                    f"公司所属行业：{company_info.get('tradeValue', '未提供')}"
+                ),
             },
         ],
         "max_tokens": _ai_max_output_tokens(),
     }
     prompts = _submitted_report_prompts(submitted_reports)
     if prompts:
-        data["messages"].append({
-            "role": "user",
-            "content": prompts
-        })
+        data["messages"].append({"role": "user", "content": prompts})
 
     def parse_response(resp_json: Dict) -> Optional[str]:
         """
@@ -334,8 +327,7 @@ def generate_article(
             choices = resp_json.get("choices")
             if not choices or not isinstance(choices, list):
                 return None
-            return choices[0].get("message", {}).get("content",
-                                                     "").strip() or None
+            return choices[0].get("message", {}).get("content", "").strip() or None
         except Exception:
             logger.exception("解析响应发生异常")
             return None

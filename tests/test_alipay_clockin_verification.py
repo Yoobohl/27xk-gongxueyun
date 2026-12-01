@@ -101,9 +101,7 @@ class AlipayApiClientTest(unittest.TestCase):
 
     def test_create_alipay_verification_extracts_safe_registration(self):
         client = build_api_client()
-        client._post_request = Mock(
-            return_value={"code": 200, "msg": "success", "data": dict(SAFE_REGISTRATION)}
-        )
+        client._post_request = Mock(return_value={"code": 200, "msg": "success", "data": dict(SAFE_REGISTRATION)})
 
         result = client.create_alipay_clockin_verification()
 
@@ -208,9 +206,7 @@ class AlipayApiClientTest(unittest.TestCase):
             "outRegisterNo": "test-456-EfGh",
             "registerUrl": "alipays://platformapi/startapp?appId=refreshed",
         }
-        client.create_alipay_clockin_verification = Mock(
-            return_value=refreshed_registration
-        )
+        client.create_alipay_clockin_verification = Mock(return_value=refreshed_registration)
         checkin_info = build_checkin_info()
         checkin_info["outRegisterNo"] = SAFE_REGISTRATION["outRegisterNo"]
 
@@ -226,9 +222,7 @@ class AlipayApiClientTest(unittest.TestCase):
 
     def test_non_200_clockin_business_response_is_not_success(self):
         client = build_api_client()
-        client._post_request = Mock(
-            return_value={"code": 6111, "msg": "clock-in verification failed", "data": None}
-        )
+        client._post_request = Mock(return_value={"code": 6111, "msg": "clock-in verification failed", "data": None})
 
         with self.assertRaisesRegex(ValueError, "clock-in verification failed"):
             client.submit_clock_in(build_checkin_info())
@@ -269,9 +263,7 @@ class AlipayApiClientTest(unittest.TestCase):
 
 class ClockInTaskResultTest(unittest.TestCase):
     def test_perform_clockin_maps_verification_to_fail_details(self):
-        api_client = build_task_api_client(
-            {"status": "verification_required", **SAFE_REGISTRATION}
-        )
+        api_client = build_task_api_client({"status": "verification_required", **SAFE_REGISTRATION})
 
         with patch.object(task_runner, "upload_img", return_value=[]):
             result = task_runner.perform_clock_in(
@@ -600,9 +592,7 @@ class AlipayContinueApiTest(unittest.TestCase):
         routes = {getattr(route, "path", ""): route for route in api.router.routes}
         self.assertIn("/app/clock-in/alipay/continue", routes)
         admin_route = routes["/users/{user_id}/clock-in/alipay/continue"]
-        dependency_calls = {
-            dependency.call for dependency in admin_route.dependant.dependencies
-        }
+        dependency_calls = {dependency.call for dependency in admin_route.dependant.dependencies}
         self.assertIn(api.require_tasks_run, dependency_calls)
 
     def test_app_continue_uses_bound_user_limit_and_sanitized_audit(self):
@@ -652,11 +642,7 @@ class AlipayContinueApiTest(unittest.TestCase):
             SAFE_REGISTRATION["outRegisterNo"],
             "START",
         )
-        audit = next(
-            call.args[0]
-            for call in session.add.call_args_list
-            if isinstance(call.args[0], AuditLog)
-        )
+        audit = next(call.args[0] for call in session.add.call_args_list if isinstance(call.args[0], AuditLog))
         self.assertEqual(audit.detail, {"status": "fail", "target_type": "START"})
         self.assertNotIn(SAFE_REGISTRATION["outRegisterNo"], str(audit.detail))
         self.assertNotIn(SAFE_REGISTRATION["registerUrl"], str(audit.detail))
@@ -706,11 +692,7 @@ class AlipayContinueApiTest(unittest.TestCase):
             limit=2,
             per_seconds=60,
         )
-        audit = next(
-            call.args[0]
-            for call in session.add.call_args_list
-            if isinstance(call.args[0], AuditLog)
-        )
+        audit = next(call.args[0] for call in session.add.call_args_list if isinstance(call.args[0], AuditLog))
         self.assertEqual(audit.detail, {"status": "success", "target_type": "END"})
         self.assertNotIn(SAFE_REGISTRATION["outRegisterNo"], str(audit.detail))
         session.commit.assert_called_once_with()

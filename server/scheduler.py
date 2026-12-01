@@ -29,6 +29,7 @@ def _resolve_scheduler_timezone():
     except Exception:
         return None
 
+
 scheduler = BackgroundScheduler(timezone=_resolve_scheduler_timezone())
 logger = logging.getLogger(__name__)
 
@@ -40,8 +41,10 @@ def _task_lock_ttl_seconds() -> int:
         value = 1800
     return max(60, min(value, 24 * 60 * 60))
 
+
 def user_to_config(user: User) -> Dict[str, Any]:
     return build_user_config(user)
+
 
 def _weekday_list_to_cron(weekdays):
     mapping = {1: "mon", 2: "tue", 3: "wed", 4: "thu", 5: "fri", 6: "sat", 7: "sun"}
@@ -122,7 +125,7 @@ def run_job(user_id: int, forced_checkin_type: str):
                     return
             except Exception as exc:
                 logger.warning("invalid schedule startDate for user %s: %r (%s)", user_id, start_date, exc)
-            
+
         config_data = user_to_config(user)
         preauthorization_hooks = build_preauthorization_hooks(user, db_engine=engine)
 
@@ -142,7 +145,7 @@ def run_job(user_id: int, forced_checkin_type: str):
             status="locked",
         )
         return
-        
+
     logger.info(f"开始执行用户 {user_id} 的定时任务")
     started = time.monotonic()
     status = "success"
@@ -153,7 +156,7 @@ def run_job(user_id: int, forced_checkin_type: str):
             forced_checkin_type=forced_checkin_type,
             preauthorization_hooks=preauthorization_hooks,
         )
-        
+
         # 更新状态
         with Session(engine) as session:
             user = session.get(User, user_id)
@@ -188,8 +191,10 @@ def _get_report_settings(user: User) -> Dict[str, Any]:
     monthly = rs.get("monthly") if isinstance(rs.get("monthly"), dict) else {}
     return {"daily": daily, "weekly": weekly, "monthly": monthly}
 
+
 def _parse_hhmm_str(value: Any, default_h: int, default_m: int):
     return _parse_hhmm(value, default_h, default_m)
+
 
 def run_report_job(user_id: int, specific_task_type: str):
     with Session(engine) as session:
@@ -351,6 +356,7 @@ def add_user_job(user: User):
             misfire_grace_time=24 * 60 * 60,
         )
 
+
 def remove_user_job(user_id: int):
     for suffix in ("start", "end", "daily_report", "weekly_report", "monthly_report"):
         job_id = f"user_{user_id}_{suffix}"
@@ -407,10 +413,7 @@ def _iter_schedulable_users(session: Session, page_size: int | None = None):
     last_id = 0
     while True:
         rows = session.exec(
-            select(User)
-            .where((User.deleted_at.is_(None)) & (User.id > last_id))
-            .order_by(User.id)
-            .limit(size)
+            select(User).where((User.deleted_at.is_(None)) & (User.id > last_id)).order_by(User.id).limit(size)
         ).all()
         if not rows:
             break

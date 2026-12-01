@@ -107,14 +107,18 @@ class SecurityHeadersTest(unittest.TestCase):
         with patch.dict("os.environ", {"APP_ENV": "development", "MAX_REQUEST_BODY_BYTES": ""}, clear=False):
             limit = _max_request_body_bytes()
             self.assertEqual(limit, 0)
-            self.assertFalse(_request_body_too_large(SimpleNamespace(method="POST", headers={"content-length": "2048"}), limit))
+            self.assertFalse(
+                _request_body_too_large(SimpleNamespace(method="POST", headers={"content-length": "2048"}), limit)
+            )
 
     def test_request_body_limit_uses_configured_limit_and_detects_large_payloads(self):
         from server.main import _max_request_body_bytes, _request_body_too_large
 
         with patch.dict("os.environ", {"APP_ENV": "production", "MAX_REQUEST_BODY_BYTES": "1024"}, clear=False):
             self.assertEqual(_max_request_body_bytes(), 1024)
-            self.assertTrue(_request_body_too_large(SimpleNamespace(method="POST", headers={"content-length": "2048"}), 1024))
+            self.assertTrue(
+                _request_body_too_large(SimpleNamespace(method="POST", headers={"content-length": "2048"}), 1024)
+            )
 
     def test_streaming_request_body_limit_rejects_chunked_large_payloads(self):
         from server.main import _cache_request_body_with_limit

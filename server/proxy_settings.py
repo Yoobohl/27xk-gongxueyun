@@ -31,7 +31,9 @@ def normalize_proxy_settings(settings: Any, existing: Any = None) -> Dict[str, A
         "enabled": bool(incoming["enabled"] if "enabled" in incoming else current.get("enabled", False)),
         "apiUrl": str(incoming.get("apiUrl") if "apiUrl" in incoming else current.get("apiUrl", "")).strip(),
         "ttlSeconds": _float_value(
-            incoming.get("ttlSeconds") if "ttlSeconds" in incoming else current.get("ttlSeconds", DEFAULT_PROXY_TTL_SECONDS),
+            incoming.get("ttlSeconds")
+            if "ttlSeconds" in incoming
+            else current.get("ttlSeconds", DEFAULT_PROXY_TTL_SECONDS),
             DEFAULT_PROXY_TTL_SECONDS,
             MAX_PROXY_TTL_SECONDS,
         ),
@@ -42,7 +44,9 @@ def normalize_proxy_settings(settings: Any, existing: Any = None) -> Dict[str, A
             DEFAULT_PROXY_API_TIMEOUT_SECONDS,
             MAX_PROXY_API_TIMEOUT_SECONDS,
         ),
-        "proxyUrls": str(incoming.get("proxyUrls") if "proxyUrls" in incoming else current.get("proxyUrls", "")).strip(),
+        "proxyUrls": str(
+            incoming.get("proxyUrls") if "proxyUrls" in incoming else current.get("proxyUrls", "")
+        ).strip(),
     }
 
 

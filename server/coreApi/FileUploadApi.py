@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 def build_upload_key(snowFlakeId: str, userId: str) -> str:
     """
     生成唯一的文件上传路径。
-    
+
     Args:
         snowFlakeId (str): 用于标识文件唯一性的雪花ID。
         userId (str): 用于标识文件所有者的用户ID。
@@ -18,9 +18,11 @@ def build_upload_key(snowFlakeId: str, userId: str) -> str:
     Returns:
         str: 生成的文件上传路径。
     """
-    return (f"upload/{snowFlakeId}"
-            f"/{time.strftime('%Y-%m-%d', time.localtime())}"
-            f"/report/{userId}_{int(time.time() * 1000000)}.jpg")
+    return (
+        f"upload/{snowFlakeId}"
+        f"/{time.strftime('%Y-%m-%d', time.localtime())}"
+        f"/report/{userId}_{int(time.time() * 1000000)}.jpg"
+    )
 
 
 def upload_image(
@@ -59,13 +61,7 @@ def upload_image(
 
     for attempt in range(max_retries):
         try:
-            response = session.post(
-                url,
-                headers=headers,
-                files=files,
-                data=data,
-                timeout=30
-            )
+            response = session.post(url, headers=headers, files=files, data=data, timeout=30)
             response.raise_for_status()
 
             response_data = response.json()
@@ -122,7 +118,7 @@ def upload(
 
             if uploaded_key:
                 successful_keys.append(uploaded_key)
-            
+
             # 稍微暂停，降低键冲突概率（虽然极低）
             time.sleep(0.01)
 

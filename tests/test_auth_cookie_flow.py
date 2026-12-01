@@ -12,9 +12,7 @@ from server.models import AdminUser, AppUser
 
 def _set_cookie_header(response: Response) -> str:
     return "\n".join(
-        value.decode("latin-1")
-        for key, value in response.raw_headers
-        if key.decode("latin-1").lower() == "set-cookie"
+        value.decode("latin-1") for key, value in response.raw_headers if key.decode("latin-1").lower() == "set-cookie"
     ).lower()
 
 
@@ -152,7 +150,9 @@ class AuthCookieFlowTest(unittest.TestCase):
         engine = create_engine("sqlite://")
         SQLModel.metadata.create_all(engine)
         with Session(engine) as session:
-            session.add(AdminUser(tenant_id="default", username="admin", password_hash="hash", role="admin", token_version=0))
+            session.add(
+                AdminUser(tenant_id="default", username="admin", password_hash="hash", role="admin", token_version=0)
+            )
             session.commit()
 
             token = issue_token("admin", "admin", tenant_id="default", token_version=0)

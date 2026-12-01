@@ -50,9 +50,7 @@ class MigrationsContractTest(unittest.TestCase):
 
     def test_baseline_migration_caches_schema_introspection(self):
         root = Path(__file__).resolve().parents[1]
-        source = (
-            root / "server" / "migrations" / "versions" / "20260527_0001_baseline.py"
-        ).read_text(encoding="utf-8")
+        source = (root / "server" / "migrations" / "versions" / "20260527_0001_baseline.py").read_text(encoding="utf-8")
 
         self.assertIn("_SCHEMA_CACHE", source)
         self.assertIn("def _reset_schema_cache", source)
@@ -81,9 +79,7 @@ class MigrationsContractTest(unittest.TestCase):
 
             columns = {item["name"] for item in inspect(engine).get_columns("user")}
             tables = set(inspect(engine).get_table_names())
-            preauthorization_columns = {
-                item["name"] for item in inspect(engine).get_columns("clockinpreauthorization")
-            }
+            preauthorization_columns = {item["name"] for item in inspect(engine).get_columns("clockinpreauthorization")}
             engine.dispose()
 
             self.assertIn("tenant", tables)
@@ -111,9 +107,7 @@ class MigrationsContractTest(unittest.TestCase):
             user_columns = {item["name"] for item in inspector.get_columns("user")}
             tables = set(inspector.get_table_names())
             with engine.connect() as conn:
-                revision = conn.execute(
-                    text("SELECT version_num FROM alembic_version")
-                ).scalar_one()
+                revision = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
             engine.dispose()
 
             self.assertIn("created_at", user_columns)
@@ -130,13 +124,7 @@ class MigrationsContractTest(unittest.TestCase):
 
     def test_clockin_preauthorization_revision_exists(self):
         root = Path(__file__).resolve().parents[1]
-        migration = (
-            root
-            / "server"
-            / "migrations"
-            / "versions"
-            / "20260715_0003_clockin_preauthorization.py"
-        )
+        migration = root / "server" / "migrations" / "versions" / "20260715_0003_clockin_preauthorization.py"
 
         self.assertTrue(migration.exists())
         source = migration.read_text(encoding="utf-8")

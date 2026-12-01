@@ -51,9 +51,7 @@ def _check_database(key: str, limit: int, per_seconds: int) -> None:
             _LAST_DB_BUCKET_PURGE_AT = now
 
         bucket = session.exec(
-            select(RateLimitBucket)
-            .where(RateLimitBucket.bucket_key == key)
-            .with_for_update()
+            select(RateLimitBucket).where(RateLimitBucket.bucket_key == key).with_for_update()
         ).first()
         if bucket is None:
             bucket = RateLimitBucket(bucket_key=key, window_start=now, count=0, updated_at=now)

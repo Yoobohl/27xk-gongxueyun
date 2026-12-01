@@ -36,8 +36,7 @@ def _required_schema_dependency_versions() -> dict[str, str]:
     missing = [package for package in SCHEMA_DEPENDENCY_PACKAGES if package not in pinned]
     if missing:
         raise RuntimeError(
-            "OpenAPI schema dependencies must be exactly pinned in pyproject.toml: "
-            + ", ".join(missing)
+            "OpenAPI schema dependencies must be exactly pinned in pyproject.toml: " + ", ".join(missing)
         )
     return pinned
 
@@ -51,9 +50,7 @@ def require_contract_generator_environment() -> None:
     ]
     if mismatches:
         raise RuntimeError(
-            "OpenAPI contract generation requires pinned dependencies: "
-            + ", ".join(mismatches)
-            + ". Run: uv sync"
+            "OpenAPI contract generation requires pinned dependencies: " + ", ".join(mismatches) + ". Run: uv sync"
         )
 
 
