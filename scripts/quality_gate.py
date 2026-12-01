@@ -17,7 +17,7 @@ def _read(path: Path) -> str:
 
 
 def _python_files() -> list[Path]:
-    ignored = {".git", ".pytest_cache", "web/node_modules"}
+    ignored = {".git", ".pytest_cache", ".venv", "venv", "web/node_modules", "web/dist"}
     files: list[Path] = []
     for path in ROOT.rglob("*.py"):
         rel = path.relative_to(ROOT).as_posix()
