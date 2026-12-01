@@ -144,6 +144,8 @@ jobs:
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
+          # 本地依赖目录由 pip-audit / npm audit 负责，fs 扫描跳过可省大量遍历
+          skip-dirs: .venv,web/node_modules,web/dist,server/models_onnx
 
       - name: Prepare image name
         run: |
