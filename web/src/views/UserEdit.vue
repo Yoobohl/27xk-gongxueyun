@@ -50,7 +50,12 @@
             </div>
           </el-form-item>
 
-          <div class="map external-map">
+          <div
+            ref="mapContainer"
+            class="map external-map"
+            title="拖动右下角可调整地图高度"
+            :style="{ height: `${mapHeight}px` }"
+          >
             <iframe
               v-if="mapEmbedUrl"
               :src="mapEmbedUrl"
@@ -553,6 +558,19 @@ const form = reactive({
 })
 
 const MAP_EMBED_DEBOUNCE_MS = 400
+const MAP_HEIGHT_STORAGE_KEY = 'userEdit:mapHeight'
+const MAP_HEIGHT_MIN = 180
+const MAP_HEIGHT_MAX_RATIO = 0.8
+const clampMapHeight = (value) => {
+  const max = Math.max(MAP_HEIGHT_MIN, Math.round(window.innerHeight * MAP_HEIGHT_MAX_RATIO))
+  return Math.min(Math.max(Math.round(value), MAP_HEIGHT_MIN), max)
+}
+const defaultMapHeight = () => (window.innerWidth <= 768 ? 240 : 300)
+const mapHeight = ref(
+  clampMapHeight(Number.parseInt(localStorage.getItem(MAP_HEIGHT_STORAGE_KEY), 10) || defaultMapHeight()),
+)
+const mapContainer = ref(null)
+let mapResizeObserver = null
 const mapEmbedUrl = ref('')
 const mapEmbedProviderLabel = ref('')
 const mapEmbedHint = ref('填写纬度和经度后显示地图预览')
@@ -1284,7 +1302,21 @@ onMounted(() => {
     window.removeEventListener('resize', onResize)
   })
 })
+onMounted(() => {
+  if (typeof ResizeObserver !== 'function' || !mapContainer.value) return
+  mapResizeObserver = new ResizeObserver((entries) => {
+    const height = clampMapHeight(entries[0].contentRect.height)
+    mapHeight.value = height
+    localStorage.setItem(MAP_HEIGHT_STORAGE_KEY, String(height))
+  })
+  mapResizeObserver.observe(mapContainer.value)
+})
+
 onUnmounted(() => {
+  if (mapResizeObserver) {
+    mapResizeObserver.disconnect()
+    mapResizeObserver = null
+  }
   if (addrStructTimer) clearTimeout(addrStructTimer)
   resetClockInMakeupAllProgress()
   resetReportMakeupAllProgress()
@@ -1306,6 +1338,12 @@ onUnmounted(() => {
   border: 1px solid var(--el-border-color);
   overflow: hidden;
   z-index: 1;
+}
+/* 允许拖动右下角调整高度；resize 要求 overflow 不为 visible，上面已设为 hidden */
+.external-map {
+  resize: vertical;
+  min-height: 180px;
+  max-height: 80vh;
 }
 .external-map iframe {
   width: 100%;
